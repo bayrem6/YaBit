@@ -119,16 +119,16 @@
       en: {
         dir: "ltr", back: "Back", join: "Sync my card", importBtn: "Import to my YaBit",
         cmpTitle: "Side-by-side Comparison", membersHeading: "Each person's progress",
-        itemsHeading: "Shared items / routine", setToday: "Set today", streak: "Streak",
+        itemsHeading: "Shared items", setToday: "Set today", streak: "Streak",
         by: "Shared by", scope: "Type", notFound: "Share not found.", imported: "Imported successfully.",
-        joined: "Synced to your YaBit & comparison.", needLogin: "Login first.", you: "You", friend: "Friend"
+        joined: "Synced to comparison.", needLogin: "Login first.", you: "You", friend: "Friend"
       },
       ar: {
         dir: "rtl", back: "رجوع", join: "مزامنة بطاقتي", importBtn: "استيراد إلى حسابي",
         cmpTitle: "المقارنة بين المشاركين", membersHeading: "تقدم كل شخص لوحده",
-        itemsHeading: "العناصر / الروتين المشارك", setToday: "Set today", streak: "سلسلة",
+        itemsHeading: "العناصر المشاركة", setToday: "Set today", streak: "سلسلة",
         by: "مشاركة من", scope: "النوع", notFound: "الرابط غير موجود.", imported: "تم الاستيراد بنجاح.",
-        joined: "تمت المزامنة مع حسابك والمقارنة.", needLogin: "سجّل الدخول أولاً.", you: "أنت", friend: "صديق"
+        joined: "تمت المزامنة مع المقارنة.", needLogin: "سجّل الدخول أولاً.", you: "أنت", friend: "صديق"
       }
     };
 
@@ -152,7 +152,7 @@
       el("membersHeading").textContent = t("membersHeading");
       el("itemsHeading").textContent = t("itemsHeading");
       if (shareData) {
-        el("shareOwner").textContent = `${t("by")} @${shareData.ownerName || "user"} • ${t("scope")}: ${shareData.scope || "item"}`;
+        el("shareOwner").textContent = `${t("by")} @${shareData.ownerName || "user"} • ${t("scope")}: ${shareData.scope || "habit"}`;
       }
     }
 
@@ -167,13 +167,8 @@
     async function saveMemberDays(uid, days) {
       if (!shareId || !currentUser) return;
       try {
-        await updateDoc(doc(db, "shares", shareId), {
-          [`memberDays.${uid}`]: days,
-          updatedAt: Date.now()
-        });
-      } catch (e) {
-        el("statusBox").textContent = e.message;
-      }
+        await updateDoc(doc(db, "shares", shareId), { [`memberDays.${uid}`]: days, updatedAt: Date.now() });
+      } catch (e) { el("statusBox").textContent = e.message; }
     }
 
     function renderComparisonAndMembers() {
@@ -221,21 +216,13 @@
           const b = document.createElement("button");
           b.className = `cell ${v ? "done" : ""} ${isMe ? "btn" : ""}`;
           if (isMe && shareId) {
-            b.onclick = async () => {
-              const next = [...m.days];
-              next[i] = !next[i];
-              await saveMemberDays(m.uid, next);
-            };
+            b.onclick = async () => { const next = [...m.days]; next[i] = !next[i]; await saveMemberDays(m.uid, next); };
           }
           hm.appendChild(b);
         });
         const btnToday = card.querySelector("[data-today]");
         if (btnToday && shareId) {
-          btnToday.onclick = async () => {
-            const next = [...m.days];
-            next[DAYS - 1] = !next[DAYS - 1];
-            await saveMemberDays(m.uid, next);
-          };
+          btnToday.onclick = async () => { const next = [...m.days]; next[DAYS - 1] = !next[DAYS - 1]; await saveMemberDays(m.uid, next); };
         }
         grid.appendChild(card);
       });
@@ -245,15 +232,15 @@
       const grid = el("shareGrid");
       grid.innerHTML = "";
       list.forEach((it) => {
-        const tasks = Array.isArray(it.tasks) ? it.tasks : [];
+        const entries = Array.isArray(it.entries) ? it.entries : [];
         const card = document.createElement("div");
         card.className = "card";
-        card.innerHTML = `<strong>${it.title || "Item"}</strong><div class="muted">${it.type || "habit"} ${it.group ? "• " + it.group : ""}</div><div class="tasks"></div>`;
+        card.innerHTML = `<strong>${it.title || "Item"}</strong><div class="muted">${it.type || "habit"}</div><div class="tasks"></div>`;
         const tkBox = card.querySelector(".tasks");
-        tasks.forEach((tk) => {
+        entries.forEach((entry) => {
           const r = document.createElement("div");
-          r.className = `task ${tk.done ? "done" : ""}`;
-          r.textContent = `${tk.done ? "✓" : "○"} ${tk.title}`;
+          r.className = `task ${entry.done ? "done" : ""}`;
+          r.textContent = `${entry.done ? "✓" : "○"} ${entry.title} (${entry.type || "habit"})`;
           tkBox.appendChild(r);
         });
         grid.appendChild(card);
@@ -268,18 +255,11 @@
       const members = getParticipants();
       const hasMember = members.some((m) => m.uid === user.uid);
       const hasDays = Boolean(shareData.memberDays && Array.isArray(shareData.memberDays[user.uid]));
-
       if (!hasMember) members.push({ uid: user.uid, name });
       const patch = { updatedAt: Date.now() };
       if (!hasMember) patch.members = members;
       if (!hasDays) patch[`memberDays.${user.uid}`] = Array(DAYS).fill(false);
       if (!hasMember || !hasDays) await updateDoc(doc(db, "shares", shareId), patch).catch(() => {});
-
-      const rooms = Array.isArray(uData.coopRooms) ? [...uData.coopRooms] : [];
-      if (!rooms.some((r) => r.id === shareId)) {
-        rooms.push({ id: shareId, title: shareData.title || "Shared" });
-        await setDoc(doc(db, "users", user.uid), { coopRooms: rooms, updatedAt: Date.now() }, { merge: true });
-      }
     }
 
     el("langSelect").onchange = () => { lang = el("langSelect").value; localStorage.setItem("yabit_lang", lang); applyLang(); renderComparisonAndMembers(); };
@@ -298,9 +278,8 @@
       const snap = await getDoc(ref);
       const existing = snap.exists() && Array.isArray(snap.data().items) ? snap.data().items : [];
       const cloned = (shareData.items || []).map((it) => ({
-        ...it, id: crypto.randomUUID(), archived: false,
-        days: Array(DAYS).fill(false),
-        tasks: Array.isArray(it.tasks) ? it.tasks.map((tk) => ({ ...tk, id: crypto.randomUUID() })) : []
+        ...it, id: crypto.randomUUID(), archived: false, frozen: false, days: Array(DAYS).fill(false),
+        entries: Array.isArray(it.entries) ? it.entries.map((en) => ({ ...en, id: crypto.randomUUID() })) : []
       }));
       await setDoc(ref, { items: [...existing, ...cloned], updatedAt: Date.now() }, { merge: true });
       el("statusBox").textContent = t("imported");
