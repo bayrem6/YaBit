@@ -62,9 +62,9 @@
     .cal-day.today { outline: 2px solid #ffffff; }
     textarea { width: 100%; min-height: 76px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin: 8px 0; }
     #errBanner { display: none; background: #142b1c; border: 1px solid var(--hover); color: #dcfce7; padding: 10px 12px; border-radius: 10px; margin-bottom: 12px; font-size: 13px; }
-    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-    .pill { font-size: 12px; padding: 5px 10px; border-radius: 999px; background: #090e0b; border: 1px solid var(--border); cursor: pointer; }
-    .pill.active { border-color: var(--hover); color: var(--muted); }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .pill { font-size: 12px; padding: 6px 12px; border-radius: 999px; background: #090e0b; border: 1px solid var(--border); cursor: pointer; color: var(--text); text-decoration: none; }
+    .pill:hover, .pill.active { border-color: var(--hover); color: var(--muted); }
   </style>
 </head>
 <body>
@@ -132,11 +132,12 @@
     <h3 data-i18n="myItems"></h3>
     <div class="grid" id="myGrid"></div>
 
-    <h3 style="margin-top:24px;" data-i18n="coopTitle"></h3>
+    <h3 style="margin-top:24px;" data-i18n="sharedRoomsTitle"></h3>
     <div class="pill-row" id="coopRoomsRow"></div>
     <div class="grid" id="coopGrid"></div>
   </div>
 
+  <!-- Detail Modal -->
   <div class="modal-out" id="detailModal">
     <div class="modal">
       <div class="head">
@@ -182,6 +183,7 @@
     </div>
   </div>
 
+  <!-- Username Modal -->
   <div class="modal-out" id="usernameModal">
     <div class="modal" style="max-width:420px;text-align:center;">
       <strong data-i18n="chooseUsername"></strong>
@@ -192,6 +194,7 @@
     </div>
   </div>
 
+  <!-- Share Modal -->
   <div class="modal-out" id="shareModal">
     <div class="modal" style="max-width:480px;">
       <div class="head">
@@ -201,6 +204,7 @@
       <textarea id="shareLinkBox" readonly></textarea>
       <div class="actions">
         <button class="primary" id="copyShareBtn" data-i18n="copy"></button>
+        <a class="pill" id="openShareDirectLink" href="#" target="_blank" rel="noopener">Open</a>
       </div>
     </div>
   </div>
@@ -244,8 +248,8 @@
         dir: "ltr", logout: "Logout", titlePh: "Habit / Task / Routine title", groupPh: "Routine or group name",
         searchPh: "Search items... (Ctrl+K)", add: "Add", setTodayAll: "Set today", shareGroup: "Share group",
         shareRoutine: "Share routine", shareTask: "Share", setToday: "Set today", del: "Delete",
-        chartTitle: "Completion Chart (14 days)", myItems: "My Items", coopTitle: "Co-op Rooms (Live)",
-        chooseUsername: "Choose your username", save: "Save", copy: "Copy",
+        chartTitle: "Completion Chart (14 days)", myItems: "My Items", sharedRoomsTitle: "Shared & Friends Compare",
+        chooseUsername: "Choose your username", save: "Save", copy: "Copy", openCompare: "Open compare",
         typeHabit: "Habit", typeTask: "Task", typeRoutine: "Routine", filterAll: "All types",
         streak: "Streak", best: "Best", week: "Week", frozen: "Frozen", freeze: "Freeze", unfreeze: "Unfreeze",
         archive: "Archive", unarchive: "Restore", showArchived: "Show archived", showActive: "Show active",
@@ -258,8 +262,8 @@
         dir: "rtl", logout: "خروج", titlePh: "اسم العادة / المهمة / الروتين", groupPh: "اسم الروتين أو المجموعة",
         searchPh: "ابحث في العناصر... (Ctrl+K)", add: "إضافة", setTodayAll: "Set today", shareGroup: "مشاركة مجموعة",
         shareRoutine: "مشاركة روتين", shareTask: "مشاركة", setToday: "Set today", del: "حذف",
-        chartTitle: "الرسم البياني (14 يوماً)", myItems: "عناصري", coopTitle: "غرف Co-op (مباشر)",
-        chooseUsername: "اكتب اليوزر نيم الخاص بك", save: "حفظ", copy: "نسخ",
+        chartTitle: "الرسم البياني (14 يوماً)", myItems: "عناصري", sharedRoomsTitle: "المشاركات والمقارنة مع الأصدقاء",
+        chooseUsername: "اكتب اليوزر نيم الخاص بك", save: "حفظ", copy: "نسخ", openCompare: "فتح المقارنة",
         typeHabit: "عادة", typeTask: "مهمة", typeRoutine: "روتين", filterAll: "كل الأنواع",
         streak: "سلسلة", best: "الأفضل", week: "الأسبوع", frozen: "مجمد", freeze: "تجميد", unfreeze: "فك التجميد",
         archive: "أرشفة", unarchive: "استرجاع", showArchived: "عرض المؤرشف", showActive: "عرض النشط",
@@ -295,8 +299,30 @@
     const calcPct = (days = []) => Math.round((days.filter(Boolean).length / DAYS) * 100);
 
     async function createShareLink(data, mode = "") {
-      const ref = await addDoc(collection(db, "shares"), { ...data, createdAt: Date.now(), updatedAt: Date.now() });
-      return `${baseUrl()}share.html?id=${ref.id}${mode ? `&mode=${mode}` : ""}`;
+      const uid = currentUser.uid;
+      const uname = profile?.username || currentUser.displayName?.split(" ")[0] || uid.slice(0, 6);
+      const seedDays = (data.items?.[0]?.days && Array.isArray(data.items[0].days))
+        ? [...data.items[0].days] : Array(DAYS).fill(false);
+
+      const ref = await addDoc(collection(db, "shares"), {
+        ...data,
+        ownerUid: uid,
+        ownerName: uname,
+        members: [{ uid, name: uname }],
+        memberDays: { [uid]: seedDays },
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      });
+
+      if (!coopRooms.some((r) => r.id === ref.id)) {
+        coopRooms.push({ id: ref.id, title: data.title || "Shared" });
+        await saveItems();
+      }
+      watchCoop(ref.id);
+      const url = `${baseUrl()}share.html?id=${ref.id}${mode ? `&mode=${mode}` : ""}`;
+      el("openShareDirectLink").href = url;
+      el("openShareDirectLink").textContent = t("openCompare");
+      return url;
     }
 
     function applyLang() {
@@ -316,6 +342,7 @@
       el("newSubTaskInput").placeholder = t("addTaskPh");
       el("addTaskBtn").textContent = t("addTask");
       el("saveNoteBtn").textContent = t("saveNote");
+      el("openShareDirectLink").textContent = t("openCompare");
       document.querySelectorAll("[data-i18n]").forEach((n) => { n.textContent = t(n.dataset.i18n); });
       renderChart();
       renderMyGrid();
@@ -409,7 +436,6 @@
           if (!currentUser) return;
           el("shareModalTitle").textContent = it.title;
           el("shareLinkBox").value = await createShareLink({
-            ownerUid: currentUser.uid, ownerName: profile?.username || "User",
             scope: it.type || "habit", title: it.title, items: [{ ...it, days, tasks }]
           });
           el("shareModal").classList.add("open");
@@ -492,28 +518,34 @@
         grid.innerHTML = "";
         if (!snap.exists()) return;
         const data = snap.data();
-        const members = Array.isArray(data.members) ? data.members : [];
-        const list = Array.isArray(data.items) ? data.items : [];
-        list.forEach((it, idx) => {
-          const days = Array.isArray(it.days) ? it.days : Array(DAYS).fill(false);
-          const card = document.createElement("div");
-          card.className = "card";
-          card.innerHTML = `
-            <div class="head"><strong>${it.title}</strong><span class="muted">CO-OP</span></div>
-            <div class="muted" style="margin-top:4px;">${members.map((m) => `@${m.name || m.uid.slice(0, 5)}`).join(" • ")}</div>
-            <div class="heatmap"></div>
-            <div class="actions" style="margin-top:10px;"><button class="primary" data-today>${t("setToday")}</button></div>
+        const members = Array.isArray(data.members) ? [...data.members] : [];
+        if (data.ownerUid && !members.some((m) => m.uid === data.ownerUid)) {
+          members.unshift({ uid: data.ownerUid, name: data.ownerName || "Owner" });
+        }
+        const memberDays = data.memberDays || {};
+        const fallbackDays = data.items?.[0]?.days || Array(DAYS).fill(false);
+
+        const summaryCard = document.createElement("div");
+        summaryCard.className = "card";
+        const rowsHtml = members.map((m) => {
+          const d = Array.isArray(memberDays[m.uid]) ? memberDays[m.uid] : (m.uid === data.ownerUid ? fallbackDays : Array(DAYS).fill(false));
+          const pct = calcPct(d);
+          const tag = currentUser && m.uid === currentUser.uid ? " (You)" : "";
+          return `
+            <div style="margin-top:8px;">
+              <div class="head"><strong>@${m.name || m.uid.slice(0, 6)}${tag}</strong><span class="muted">${pct}% • ${calcStreak(d)} ${t("streak")}</span></div>
+              <div class="prog-wrap"><div class="prog-bar" style="width:${pct}%;"></div></div>
+            </div>
           `;
-          const hm = card.querySelector(".heatmap");
-          days.forEach((v, dIdx) => {
-            const b = document.createElement("button");
-            b.className = `cell ${v ? "done" : ""}`;
-            b.onclick = async () => { days[dIdx] = !days[dIdx]; list[idx] = { ...it, days }; await setDoc(doc(db, "shares", coopId), { items: list, updatedAt: Date.now() }, { merge: true }); };
-            hm.appendChild(b);
-          });
-          card.querySelector("[data-today]").onclick = async () => { days[DAYS - 1] = !days[DAYS - 1]; list[idx] = { ...it, days }; await setDoc(doc(db, "shares", coopId), { items: list, updatedAt: Date.now() }, { merge: true }); };
-          grid.appendChild(card);
-        });
+        }).join("");
+        summaryCard.innerHTML = `
+          <div class="head"><strong>${data.title || "Shared"}</strong><span class="muted">${members.length}</span></div>
+          ${rowsHtml}
+          <div class="actions" style="margin-top:12px;">
+            <a class="pill active" href="${baseUrl()}share.html?id=${coopId}">${t("openCompare")}</a>
+          </div>
+        `;
+        grid.appendChild(summaryCard);
       });
     }
 
@@ -521,18 +553,11 @@
       if (!currentUser) return;
       const title = el("titleInput").value.trim() || "Co-op Routine";
       const seed = items.filter((x) => !x.archived).slice(0, 3);
-      const ref = await addDoc(collection(db, "shares"), {
-        ownerUid: currentUser.uid, ownerName: profile?.username || "User",
-        scope: "coop", title,
-        items: seed.length ? seed : [{ id: crypto.randomUUID(), title, type: "habit", group: "coop", days: Array(DAYS).fill(false), tasks: [] }],
-        members: [{ uid: currentUser.uid, name: profile?.username || "User" }],
-        createdAt: Date.now(), updatedAt: Date.now()
-      });
-      if (!coopRooms.some((r) => r.id === ref.id)) coopRooms.push({ id: ref.id, title });
-      await saveItems();
-      watchCoop(ref.id);
       el("shareModalTitle").textContent = `Co-op: ${title}`;
-      el("shareLinkBox").value = `${baseUrl()}share.html?id=${ref.id}&mode=coop`;
+      el("shareLinkBox").value = await createShareLink({
+        scope: "coop", title,
+        items: seed.length ? seed : [{ id: crypto.randomUUID(), title, type: "habit", group: "coop", days: Array(DAYS).fill(false), tasks: [] }]
+      }, "coop");
       el("shareModal").classList.add("open");
     };
 
@@ -591,7 +616,7 @@
       const g = el("groupInput").value.trim();
       const list = items.filter((x) => !x.archived && (!g || x.group === g));
       el("shareModalTitle").textContent = g || "Group";
-      el("shareLinkBox").value = await createShareLink({ ownerUid: currentUser.uid, ownerName: profile?.username || "User", scope: "group", title: g || "Group", items: list });
+      el("shareLinkBox").value = await createShareLink({ scope: "group", title: g || "Group", items: list });
       el("shareModal").classList.add("open");
     };
 
@@ -599,7 +624,7 @@
       if (!currentUser) return;
       const list = items.filter((x) => !x.archived && x.type === "routine");
       el("shareModalTitle").textContent = "Routine";
-      el("shareLinkBox").value = await createShareLink({ ownerUid: currentUser.uid, ownerName: profile?.username || "User", scope: "routine", title: "Routine", items: list.length ? list : items.filter((x) => !x.archived) });
+      el("shareLinkBox").value = await createShareLink({ scope: "routine", title: "Routine", items: list.length ? list : items.filter((x) => !x.archived) });
       el("shareModal").classList.add("open");
     };
 
