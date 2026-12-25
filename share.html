@@ -14,7 +14,7 @@
     }
     * { box-sizing: border-box; font-family: "Space Grotesk", "Cairo", sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
-    .app { max-width: 1080px; margin: 0 auto; }
+    .app { max-width: 1120px; margin: 0 auto; }
     .top { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 18px; }
     .brand { display: inline-flex; align-items: center; gap: 10px; font-family: "IBM Plex Mono", monospace; font-size: 24px; font-weight: 700; }
     button, select {
@@ -34,8 +34,9 @@
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; transition: .2s; }
     .card:hover { border-color: var(--hover); box-shadow: 0 0 0 1px var(--hover); }
     .heatmap { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; margin-top: 10px; }
-    .cell { aspect-ratio: 1; border-radius: 4px; background: var(--empty); border: 1px solid var(--border); }
+    .cell { aspect-ratio: 1; border-radius: 4px; background: var(--empty); border: 1px solid var(--border); padding: 0; }
     .cell.done { background: var(--green); }
+    .cell.btn { cursor: pointer; }
     .tasks { margin-top: 10px; display: flex; flex-direction: column; gap: 5px; }
     .task { background: #090e0b; padding: 6px 8px; border-radius: 8px; font-size: 12px; color: var(--muted); }
     .task.done { color: #ffffff; text-decoration: line-through; }
@@ -68,8 +69,12 @@
       <div>
         <strong id="shareTitle" style="font-size:18px;">Loading...</strong>
         <div class="muted" id="shareOwner" style="margin-top:4px;"></div>
+        <div class="muted" id="membersBox" style="margin-top:4px;"></div>
       </div>
-      <button class="primary" id="importBtn" disabled></button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="joinCoopBtn" style="display:none;">Join Co-op</button>
+        <button class="primary" id="importBtn" disabled></button>
+      </div>
     </div>
 
     <div id="statusBox"></div>
@@ -79,9 +84,10 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, onAuthStateChanged, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const el = (id) => document.getElementById(id);
+    const setCookie = (k, v, days = 30) => { document.cookie = `${k}=${encodeURIComponent(v)}; max-age=${days * 86400}; path=/; SameSite=Lax`; };
 
     const firebaseConfig = {
       apiKey: "AIzaSyC4J3Ao1bVoXrBc7kH3_9kLbS0sqcV7ywY",
@@ -99,13 +105,15 @@
     setPersistence(auth, browserLocalPersistence).catch(() => {});
 
     const I18N = {
-      en: { dir: "ltr", back: "Back", importBtn: "Import to my YaBit", by: "Shared by", notFound: "Share not found.", imported: "Imported successfully.", needLogin: "Login first to import.", scope: "Scope" },
-      ar: { dir: "rtl", back: "رجوع", importBtn: "استيراد إلى حسابي", by: "مشاركة من", notFound: "الرابط غير موجود.", imported: "تم الاستيراد بنجاح.", needLogin: "سجّل الدخول أولاً للاستيراد.", scope: "النوع" }
+      en: { dir: "ltr", back: "Back", importBtn: "Import to my YaBit", joinCoop: "Join Co-op", setToday: "Set today", by: "Shared by", notFound: "Share not found.", imported: "Imported successfully.", joined: "Joined Co-op.", needLogin: "Login first.", scope: "Scope", members: "Members" },
+      ar: { dir: "rtl", back: "رجوع", importBtn: "استيراد إلى حسابي", joinCoop: "انضمام للكوبير", setToday: "Set today", by: "مشاركة من", notFound: "الرابط غير موجود.", imported: "تم الاستيراد بنجاح.", joined: "تم الانضمام للكوبير.", needLogin: "سجّل الدخول أولاً.", scope: "النوع", members: "الأعضاء" }
     };
 
     let lang = localStorage.getItem("yabit_lang") || "en";
-    let currentUser = null;
-    let shareData = null;
+    let currentUser = null, shareData = null;
+    const params = new URLSearchParams(location.search);
+    const shareId = params.get("id");
+    const isCoopMode = params.get("mode") === "coop";
 
     const t = (k) => I18N[lang][k];
     const baseUrl = () => location.href.replace(/[^/]*$/, "");
@@ -116,16 +124,19 @@
       el("langSelect").value = lang;
       el("backBtn").textContent = t("back");
       el("importBtn").textContent = t("importBtn");
+      el("joinCoopBtn").textContent = t("joinCoop");
       if (shareData) {
         el("shareOwner").textContent = `${t("by")} @${shareData.ownerName || "user"} • ${t("scope")}: ${shareData.scope || "item"}`;
+        const members = Array.isArray(shareData.members) ? shareData.members : [];
+        el("membersBox").textContent = members.length ? `${t("members")}: ${members.map((m) => `@${m.name || m.uid.slice(0, 5)}`).join(", ")}` : "";
       }
     }
 
     function renderItems(list = []) {
       const grid = el("shareGrid");
       grid.innerHTML = "";
-      list.forEach((it) => {
-        const days = Array.isArray(it.days) ? it.days : Array(56).fill(false);
+      list.forEach((it, idx) => {
+        const days = Array.isArray(it.days) ? [...it.days] : Array(56).fill(false);
         const tasks = Array.isArray(it.tasks) ? it.tasks : [];
         const card = document.createElement("div");
         card.className = "card";
@@ -134,11 +145,20 @@
           <div class="muted">${it.group || ""}</div>
           <div class="heatmap"></div>
           <div class="tasks"></div>
+          ${(isCoopMode || shareData?.scope === "coop") ? `<div style="margin-top:10px;"><button class="primary" data-today>${t("setToday")}</button></div>` : ""}
         `;
         const hm = card.querySelector(".heatmap");
-        days.forEach((v) => {
-          const d = document.createElement("div");
-          d.className = `cell ${v ? "done" : ""}`;
+        days.forEach((v, dIdx) => {
+          const d = document.createElement("button");
+          d.className = `cell ${v ? "done" : ""} ${(isCoopMode || shareData?.scope === "coop") ? "btn" : ""}`;
+          if ((isCoopMode || shareData?.scope === "coop") && currentUser && shareId) {
+            d.onclick = async () => {
+              days[dIdx] = !days[dIdx];
+              const next = [...list];
+              next[idx] = { ...it, days };
+              await setDoc(doc(db, "shares", shareId), { items: next, updatedAt: Date.now() }, { merge: true });
+            };
+          }
           hm.appendChild(d);
         });
         const tkBox = card.querySelector(".tasks");
@@ -148,31 +168,47 @@
           row.textContent = `${tk.done ? "✓" : "○"} ${tk.title}`;
           tkBox.appendChild(row);
         });
+        const todayBtn = card.querySelector("[data-today]");
+        if (todayBtn) {
+          todayBtn.onclick = async () => {
+            if (!currentUser || !shareId) { el("statusBox").textContent = t("needLogin"); return; }
+            days[days.length - 1] = !days[days.length - 1];
+            const next = [...list];
+            next[idx] = { ...it, days };
+            await setDoc(doc(db, "shares", shareId), { items: next, updatedAt: Date.now() }, { merge: true });
+          };
+        }
         grid.appendChild(card);
       });
     }
 
-    el("langSelect").onchange = () => {
-      lang = el("langSelect").value;
-      localStorage.setItem("yabit_lang", lang);
-      applyLang();
-    };
-
+    el("langSelect").onchange = () => { lang = el("langSelect").value; localStorage.setItem("yabit_lang", lang); applyLang(); };
     el("backBtn").onclick = () => location.replace(`${baseUrl()}index.html`);
+
+    el("joinCoopBtn").onclick = async () => {
+      if (!currentUser || !shareId || !shareData) { el("statusBox").textContent = t("needLogin"); return; }
+      const uSnap = await getDoc(doc(db, "users", currentUser.uid));
+      const uData = uSnap.exists() ? uSnap.data() : {};
+      const name = uData.username || currentUser.displayName?.split(" ")[0] || currentUser.uid.slice(0, 6);
+      const members = Array.isArray(shareData.members) ? [...shareData.members] : [];
+      if (!members.some((m) => m.uid === currentUser.uid)) {
+        members.push({ uid: currentUser.uid, name });
+        await setDoc(doc(db, "shares", shareId), { members, updatedAt: Date.now() }, { merge: true });
+      }
+      const rooms = Array.isArray(uData.coopRooms) ? [...uData.coopRooms] : [];
+      if (!rooms.some((r) => r.id === shareId)) rooms.push({ id: shareId, title: shareData.title || "Co-op" });
+      await setDoc(doc(db, "users", currentUser.uid), { coopRooms: rooms, updatedAt: Date.now() }, { merge: true });
+      el("statusBox").textContent = t("joined");
+    };
 
     el("importBtn").onclick = async () => {
       if (!shareData) return;
-      if (!currentUser) {
-        el("statusBox").textContent = t("needLogin");
-        setTimeout(() => location.replace(`${baseUrl()}login.html`), 900);
-        return;
-      }
+      if (!currentUser) { el("statusBox").textContent = t("needLogin"); setTimeout(() => location.replace(`${baseUrl()}login.html`), 900); return; }
       const ref = doc(db, "users", currentUser.uid);
       const snap = await getDoc(ref);
       const existing = snap.exists() && Array.isArray(snap.data().items) ? snap.data().items : [];
       const cloned = (shareData.items || []).map((it) => ({
-        ...it,
-        id: crypto.randomUUID(),
+        ...it, id: crypto.randomUUID(), archived: false,
         days: Array.isArray(it.days) ? [...it.days] : Array(56).fill(false),
         tasks: Array.isArray(it.tasks) ? it.tasks.map((tk) => ({ ...tk, id: crypto.randomUUID() })) : []
       }));
@@ -180,27 +216,25 @@
       el("statusBox").textContent = t("imported");
     };
 
-    onAuthStateChanged(auth, (user) => { currentUser = user; });
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (user) setCookie("yabit_uid", user.uid, 30);
+      if (shareData) renderItems(shareData.items || []);
+    });
 
-    const shareId = new URLSearchParams(location.search).get("id");
     applyLang();
-
     if (!shareId) {
       el("shareTitle").textContent = t("notFound");
     } else {
-      getDoc(doc(db, "shares", shareId)).then((snap) => {
-        if (!snap.exists()) {
-          el("shareTitle").textContent = t("notFound");
-          return;
-        }
+      onSnapshot(doc(db, "shares", shareId), (snap) => {
+        if (!snap.exists()) { el("shareTitle").textContent = t("notFound"); return; }
         shareData = snap.data();
         el("shareTitle").textContent = shareData.title || "Shared";
+        el("joinCoopBtn").style.display = (isCoopMode || shareData.scope === "coop") ? "" : "none";
         applyLang();
         renderItems(shareData.items || []);
         el("importBtn").disabled = false;
-      }).catch((err) => {
-        el("statusBox").textContent = err.message;
-      });
+      }, (err) => { el("statusBox").textContent = err.message; });
     }
   </script>
 </body>
