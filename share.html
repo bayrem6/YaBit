@@ -14,7 +14,7 @@
     }
     * { box-sizing: border-box; font-family: "Space Grotesk", "Cairo", sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
-    .app { max-width: 1040px; margin: 0 auto; }
+    .app { max-width: 1080px; margin: 0 auto; }
     .top { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 18px; }
     .brand { display: inline-flex; align-items: center; gap: 10px; font-family: "IBM Plex Mono", monospace; font-size: 24px; font-weight: 700; }
     button, select {
@@ -30,12 +30,15 @@
     }
     .meta:hover { border-color: var(--hover); box-shadow: 0 0 0 1px var(--hover); }
     .muted { color: var(--muted); font-size: 12px; font-family: "IBM Plex Mono", "Cairo", monospace; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; transition: .2s; }
     .card:hover { border-color: var(--hover); box-shadow: 0 0 0 1px var(--hover); }
     .heatmap { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; margin-top: 10px; }
     .cell { aspect-ratio: 1; border-radius: 4px; background: var(--empty); border: 1px solid var(--border); }
     .cell.done { background: var(--green); }
+    .tasks { margin-top: 10px; display: flex; flex-direction: column; gap: 5px; }
+    .task { background: #090e0b; padding: 6px 8px; border-radius: 8px; font-size: 12px; color: var(--muted); }
+    .task.done { color: #ffffff; text-decoration: line-through; }
     #statusBox { margin-bottom: 14px; font-size: 13px; color: var(--muted); }
   </style>
 </head>
@@ -123,14 +126,27 @@
       grid.innerHTML = "";
       list.forEach((it) => {
         const days = Array.isArray(it.days) ? it.days : Array(56).fill(false);
+        const tasks = Array.isArray(it.tasks) ? it.tasks : [];
         const card = document.createElement("div");
         card.className = "card";
-        card.innerHTML = `<strong>${it.title || "Item"}</strong><div class="muted">${it.group || ""}</div><div class="heatmap"></div>`;
+        card.innerHTML = `
+          <strong>${it.title || "Item"}</strong>
+          <div class="muted">${it.group || ""}</div>
+          <div class="heatmap"></div>
+          <div class="tasks"></div>
+        `;
         const hm = card.querySelector(".heatmap");
         days.forEach((v) => {
           const d = document.createElement("div");
           d.className = `cell ${v ? "done" : ""}`;
           hm.appendChild(d);
+        });
+        const tkBox = card.querySelector(".tasks");
+        tasks.forEach((tk) => {
+          const row = document.createElement("div");
+          row.className = `task ${tk.done ? "done" : ""}`;
+          row.textContent = `${tk.done ? "✓" : "○"} ${tk.title}`;
+          tkBox.appendChild(row);
         });
         grid.appendChild(card);
       });
@@ -157,7 +173,8 @@
       const cloned = (shareData.items || []).map((it) => ({
         ...it,
         id: crypto.randomUUID(),
-        days: Array.isArray(it.days) ? [...it.days] : Array(56).fill(false)
+        days: Array.isArray(it.days) ? [...it.days] : Array(56).fill(false),
+        tasks: Array.isArray(it.tasks) ? it.tasks.map((tk) => ({ ...tk, id: crypto.randomUUID() })) : []
       }));
       await setDoc(ref, { items: [...existing, ...cloned], updatedAt: Date.now() }, { merge: true });
       el("statusBox").textContent = t("imported");
