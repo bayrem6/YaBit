@@ -9,19 +9,12 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800&family=IBM+Plex+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #070b08;
-      --card: #0e1511;
-      --border: #000000;
-      --hover: #22c55e;
-      --green: #22c55e;
-      --green-dark: #052e16;
-      --text: #ffffff;
-      --muted: #a7f3d0;
-      --empty: #15221a;
+      --bg: #070b08; --card: #0e1511; --border: #000000; --hover: #22c55e;
+      --green: #22c55e; --green-dark: #052e16; --text: #ffffff; --muted: #a7f3d0; --empty: #15221a;
     }
     * { box-sizing: border-box; font-family: "Space Grotesk", "Cairo", sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
-    .app { max-width: 1080px; margin: 0 auto; }
+    .app { max-width: 1120px; margin: 0 auto; }
     .top, .bar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 16px; }
     .brand { display: inline-flex; align-items: center; gap: 10px; font-family: "IBM Plex Mono", monospace; font-size: 24px; font-weight: 700; }
     input, select, button {
@@ -31,7 +24,8 @@
     button { cursor: pointer; font-weight: 700; }
     button:hover, input:focus, select:focus { outline: none; border-color: var(--hover); box-shadow: 0 0 0 1px var(--hover); }
     .primary { background: var(--green); color: var(--green-dark); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(295px, 1fr)); gap: 14px; }
+    .danger:hover { border-color: #ef4444; box-shadow: 0 0 0 1px #ef4444; color: #fecaca; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(305px, 1fr)); gap: 14px; }
     .card, .box {
       background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px;
       transition: border-color .2s, box-shadow .2s;
@@ -42,13 +36,27 @@
     .heatmap { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; margin: 10px 0; }
     .cell { aspect-ratio: 1; border-radius: 4px; background: var(--empty); border: 1px solid var(--border); cursor: pointer; padding: 0; }
     .cell.done { background: var(--green); }
-    svg#barChart { width: 100%; height: 145px; display: block; }
+    .tasks-list { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
+    .task-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #090e0b; padding: 6px 8px; border-radius: 8px; font-size: 12px; }
+    .task-row label { display: flex; align-items: center; gap: 6px; cursor: pointer; flex: 1; }
+    .task-row .done-txt { text-decoration: line-through; color: var(--muted); }
+    svg.chart { width: 100%; height: 145px; display: block; }
     .modal-out {
       position: fixed; inset: 0; background: rgba(0,0,0,.85); display: none;
       align-items: center; justify-content: center; padding: 16px; z-index: 50;
     }
     .modal-out.open { display: flex; }
-    .modal { width: 100%; max-width: 440px; background: var(--card); border: 1px solid var(--hover); border-radius: 14px; padding: 20px; text-align: center; }
+    .modal {
+      width: 100%; max-width: 680px; max-height: 90vh; overflow: auto;
+      background: var(--card); border: 1px solid var(--hover); border-radius: 16px; padding: 20px;
+    }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 12px 0 16px; }
+    .cal-day {
+      background: var(--empty); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 4px; text-align: center; font-size: 12px; cursor: pointer;
+    }
+    .cal-day.done { background: var(--green); color: var(--green-dark); font-weight: 800; }
+    .cal-day.today { outline: 2px solid #ffffff; }
     textarea { width: 100%; min-height: 76px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin: 10px 0; }
     #errBanner { display: none; background: #142b1c; border: 1px solid var(--hover); color: #dcfce7; padding: 10px 12px; border-radius: 10px; margin-bottom: 12px; font-size: 13px; }
   </style>
@@ -87,6 +95,7 @@
       </select>
       <input id="groupInput" />
       <button class="primary" id="addBtn"></button>
+      <button id="setTodayAllBtn"></button>
       <button id="shareGroupBtn"></button>
       <button id="shareRoutineBtn"></button>
     </div>
@@ -96,7 +105,7 @@
         <strong data-i18n="chartTitle"></strong>
         <span class="muted" id="chartSummary"></span>
       </div>
-      <svg id="barChart" viewBox="0 0 700 145">
+      <svg id="barChart" class="chart" viewBox="0 0 700 145">
         <defs>
           <linearGradient id="greenGrad" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stop-color="#4ade80" />
@@ -118,8 +127,52 @@
     <div class="grid" id="friendGrid"></div>
   </div>
 
-  <div class="modal-out" id="usernameModal">
+  <!-- Habit / Routine Detail Modal (Double-Click) -->
+  <div class="modal-out" id="detailModal">
     <div class="modal">
+      <div class="head">
+        <div>
+          <strong id="detailTitle" style="font-size:19px;"></strong>
+          <div class="muted" id="detailMeta"></div>
+        </div>
+        <button id="closeDetailBtn">✕</button>
+      </div>
+
+      <div class="box" style="margin:12px 0;">
+        <div class="head">
+          <strong data-i18n="detailChart"></strong>
+          <span class="muted" id="detailPct"></span>
+        </div>
+        <svg id="detailChart" class="chart" viewBox="0 0 700 145">
+          <defs>
+            <linearGradient id="detailGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#4ade80" />
+              <stop offset="100%" stop-color="#16a34a" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+
+      <div class="head">
+        <strong data-i18n="calendarTitle"></strong>
+        <button class="primary" id="detailSetTodayBtn"></button>
+      </div>
+      <div class="cal-grid" id="detailCalendar"></div>
+
+      <div id="detailRoutineSection" style="display:none;margin-top:14px;">
+        <strong data-i18n="routineTasks"></strong>
+        <div class="bar" style="margin-top:8px;">
+          <input id="newSubTaskInput" style="flex:1;" />
+          <button class="primary" id="addSubTaskBtn"></button>
+        </div>
+        <ul class="tasks-list" id="detailTasksList"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Username Modal -->
+  <div class="modal-out" id="usernameModal">
+    <div class="modal" style="max-width:420px;text-align:center;">
       <strong data-i18n="chooseUsername"></strong>
       <input id="usernameInput" style="width:100%;margin:12px 0;" placeholder="username" />
       <div class="actions" style="justify-content:center;">
@@ -128,8 +181,9 @@
     </div>
   </div>
 
+  <!-- Share Modal -->
   <div class="modal-out" id="shareModal">
-    <div class="modal">
+    <div class="modal" style="max-width:460px;">
       <div class="head">
         <strong id="shareModalTitle"></strong>
         <button id="closeShareBtn">✕</button>
@@ -147,16 +201,12 @@
     import { getFirestore, doc, getDoc, setDoc, addDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const el = (id) => document.getElementById(id);
-
     const showErr = (msg) => {
-      const banner = el("errBanner");
-      if (!banner) return;
-      banner.style.display = "block";
-      banner.textContent = msg;
+      const b = el("errBanner");
+      if (!b) return;
+      b.style.display = "block";
+      b.textContent = msg;
     };
-
-    window.addEventListener("error", (e) => showErr(e.message || "Unexpected error"));
-    window.addEventListener("unhandledrejection", (e) => showErr(e.reason?.message || String(e.reason || "Promise error")));
 
     const firebaseConfig = {
       apiKey: "AIzaSyC4J3Ao1bVoXrBc7kH3_9kLbS0sqcV7ywY",
@@ -173,96 +223,101 @@
     const db = getFirestore(app);
     setPersistence(auth, browserLocalPersistence).catch(() => {});
 
-    const setCookie = (k, v, days = 30) => {
-      document.cookie = `${k}=${encodeURIComponent(v)}; max-age=${days * 86400}; path=/; SameSite=Lax`;
-    };
-    const clearCookie = (k) => {
-      document.cookie = `${k}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
-    };
+    const setCookie = (k, v, days = 30) => { document.cookie = `${k}=${encodeURIComponent(v)}; max-age=${days * 86400}; path=/; SameSite=Lax`; };
+    const clearCookie = (k) => { document.cookie = `${k}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`; };
 
     const DAYS = 56;
     const I18N = {
       en: {
-        dir: "ltr", logout: "Logout", titlePh: "Habit / Task / Routine title", groupPh: "Group or routine",
-        add: "Add", shareGroup: "Share group", shareRoutine: "Share routine", shareTask: "Share",
-        del: "Delete", chartTitle: "Completion Chart (14 days)", friendPh: "Friend UID for live tracking",
-        watchFriend: "Watch", myItems: "My Items", friendItems: "Friend Items (Live)",
-        chooseUsername: "Choose your username", save: "Save", copy: "Copy",
-        typeHabit: "Habit", typeTask: "Task", typeRoutine: "Routine", streak: "Streak"
+        dir: "ltr", logout: "Logout", titlePh: "Habit / Task / Routine title", groupPh: "Routine or group name",
+        add: "Add", setTodayAll: "Set today", shareGroup: "Share group", shareRoutine: "Share routine",
+        shareTask: "Share", setToday: "Set today", del: "Delete", chartTitle: "Completion Chart (14 days)",
+        friendPh: "Friend UID for live tracking", watchFriend: "Watch", myItems: "My Items",
+        friendItems: "Friend Items (Live)", chooseUsername: "Choose your username", save: "Save", copy: "Copy",
+        typeHabit: "Habit", typeTask: "Task", typeRoutine: "Routine", streak: "Streak",
+        detailChart: "Commitment Chart (14 days)", calendarTitle: "Calendar (Last 56 days)",
+        routineTasks: "Routine Tasks", addTaskPh: "Add task inside this routine", addTask: "Add task",
+        dblHint: "Double-click for calendar & stats", commitment: "Commitment"
       },
       ar: {
-        dir: "rtl", logout: "خروج", titlePh: "اسم العادة / المهمة / الروتين", groupPh: "المجموعة أو الروتين",
-        add: "إضافة", shareGroup: "مشاركة مجموعة", shareRoutine: "مشاركة روتين", shareTask: "مشاركة",
-        del: "حذف", chartTitle: "الرسم البياني (14 يوماً)", friendPh: "UID صديقك للمتابعة الحية",
-        watchFriend: "متابعة", myItems: "عناصري", friendItems: "عناصر صديقي (Live)",
-        chooseUsername: "اكتب اليوزر نيم الخاص بك", save: "حفظ", copy: "نسخ",
-        typeHabit: "عادة", typeTask: "مهمة", typeRoutine: "روتين", streak: "سلسلة"
+        dir: "rtl", logout: "خروج", titlePh: "اسم العادة / المهمة / الروتين", groupPh: "اسم الروتين أو المجموعة",
+        add: "إضافة", setTodayAll: "Set today", shareGroup: "مشاركة مجموعة", shareRoutine: "مشاركة روتين",
+        shareTask: "مشاركة", setToday: "Set today", del: "حذف", chartTitle: "الرسم البياني (14 يوماً)",
+        friendPh: "UID صديقك للمتابعة الحية", watchFriend: "متابعة", myItems: "عناصري",
+        friendItems: "عناصر صديقي (Live)", chooseUsername: "اكتب اليوزر نيم الخاص بك", save: "حفظ", copy: "نسخ",
+        typeHabit: "عادة", typeTask: "مهمة", typeRoutine: "روتين", streak: "سلسلة",
+        detailChart: "رسم الالتزام (14 يوماً)", calendarTitle: "الكالندر (آخر 56 يوماً)",
+        routineTasks: "مهام الروتين", addTaskPh: "أضف مهمة داخل هذا الروتين", addTask: "إضافة مهمة",
+        dblHint: "اضغط مرتين لفتح الكالندر والإحصائيات", commitment: "الالتزام"
       }
     };
 
     let lang = localStorage.getItem("yabit_lang") || "en";
-    let currentUser = null;
-    let profile = null;
-    let items = [];
-    let unsubMine = null;
-    let unsubFriend = null;
-    let redirecting = false;
+    let currentUser = null, profile = null, items = [], activeDetailId = null;
+    let unsubMine = null, unsubFriend = null, redirecting = false;
 
     const t = (k) => I18N[lang][k];
-    const goLogin = () => {
-      if (redirecting) return;
-      redirecting = true;
-      location.replace(`${location.href.replace(/[^/]*$/, "")}login.html`);
+    const baseUrl = () => location.href.replace(/[^/]*$/, "");
+    const goLogin = () => { if (!redirecting) { redirecting = true; location.replace(`${baseUrl()}login.html`); } };
+
+    const dateForOffset = (offsetFromEnd) => {
+      const d = new Date();
+      d.setDate(d.getDate() - (DAYS - 1 - offsetFromEnd));
+      return d;
     };
+    const fmtShort = (d) => `${d.getMonth() + 1}/${d.getDate()}`;
+
+    const calcStreak = (days = []) => {
+      let s = 0;
+      for (let i = days.length - 1; i >= 0; i--) { if (days[i]) s++; else break; }
+      return s;
+    };
+    const calcPct = (days = []) => Math.round((days.filter(Boolean).length / DAYS) * 100);
 
     async function createShareLink(data) {
       const ref = await addDoc(collection(db, "shares"), { ...data, createdAt: Date.now() });
-      return `${location.href.replace(/[^/]*$/, "")}share.html?id=${ref.id}`;
-    }
-
-    function calcStreak(days = []) {
-      let s = 0;
-      for (let i = days.length - 1; i >= 0; i--) {
-        if (days[i]) s++;
-        else break;
-      }
-      return s;
+      return `${baseUrl()}share.html?id=${ref.id}`;
     }
 
     function applyLang() {
       document.documentElement.lang = lang;
       document.documentElement.dir = I18N[lang].dir;
-      if (el("langSelect")) el("langSelect").value = lang;
-      if (el("logoutBtn")) el("logoutBtn").textContent = t("logout");
-      if (el("titleInput")) el("titleInput").placeholder = t("titlePh");
-      if (el("groupInput")) el("groupInput").placeholder = t("groupPh");
-      if (el("addBtn")) el("addBtn").textContent = t("add");
-      if (el("shareGroupBtn")) el("shareGroupBtn").textContent = t("shareGroup");
-      if (el("shareRoutineBtn")) el("shareRoutineBtn").textContent = t("shareRoutine");
-      if (el("friendUidInput")) el("friendUidInput").placeholder = t("friendPh");
-      if (el("watchFriendBtn")) el("watchFriendBtn").textContent = t("watchFriend");
-      document.querySelectorAll("[data-i18n]").forEach((node) => {
-        node.textContent = t(node.dataset.i18n);
-      });
+      el("langSelect").value = lang;
+      el("logoutBtn").textContent = t("logout");
+      el("titleInput").placeholder = t("titlePh");
+      el("groupInput").placeholder = t("groupPh");
+      el("addBtn").textContent = t("add");
+      el("setTodayAllBtn").textContent = t("setTodayAll");
+      el("shareGroupBtn").textContent = t("shareGroup");
+      el("shareRoutineBtn").textContent = t("shareRoutine");
+      el("friendUidInput").placeholder = t("friendPh");
+      el("watchFriendBtn").textContent = t("watchFriend");
+      el("detailSetTodayBtn").textContent = t("setToday");
+      el("newSubTaskInput").placeholder = t("addTaskPh");
+      el("addTaskBtn").textContent = t("addTask");
+      document.querySelectorAll("[data-i18n]").forEach((n) => { n.textContent = t(n.dataset.i18n); });
       renderChart();
       renderGrid(el("myGrid"), items, false);
+      if (activeDetailId) openDetailModal(activeDetailId);
+    }
+
+    function drawBars(svg, gradId, ratios) {
+      if (!svg || typeof svg.querySelector !== "function") return;
+      const defs = `<defs><linearGradient id="${gradId}" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#4ade80"/><stop offset="100%" stop-color="#16a34a"/></linearGradient></defs>`;
+      const bars = ratios.map((r, i) => {
+        const h = Math.max(6, Math.round(r * 116));
+        return `<rect x="${14 + i * 48}" y="${136 - h}" width="32" height="${h}" rx="6" fill="url(#${gradId})" opacity="${0.35 + r * 0.65}" />`;
+      }).join("");
+      svg.innerHTML = defs + bars;
     }
 
     function renderChart() {
-      const svg = el("barChart");
-      if (!svg || typeof svg.querySelector !== "function") return;
-      const defs = svg.querySelector("defs")?.outerHTML || "";
       const last14 = Array.from({ length: 14 }, (_, i) => {
         const idx = DAYS - 14 + i;
         return items.length ? items.filter((x) => x.days?.[idx]).length / items.length : 0;
       });
-      const pct = Math.round((last14.reduce((a, b) => a + b, 0) / 14) * 100);
-      if (el("chartSummary")) el("chartSummary").textContent = `${pct}%`;
-      const bars = last14.map((r, i) => {
-        const h = Math.max(6, Math.round(r * 116));
-        return `<rect x="${14 + i * 48}" y="${136 - h}" width="32" height="${h}" rx="6" fill="url(#greenGrad)" opacity="${0.35 + r * 0.65}" />`;
-      }).join("");
-      svg.innerHTML = defs + bars;
+      el("chartSummary").textContent = `${Math.round((last14.reduce((a, b) => a + b, 0) / 14) * 100)}%`;
+      drawBars(el("barChart"), "greenGrad", last14);
     }
 
     function renderGrid(container, list, readOnly = false) {
@@ -270,32 +325,63 @@
       container.innerHTML = "";
       list.forEach((it) => {
         const days = Array.isArray(it.days) ? it.days : Array(DAYS).fill(false);
+        const tasks = Array.isArray(it.tasks) ? it.tasks : [];
         const card = document.createElement("div");
         card.className = "card";
         const typeLabel = t(it.type === "task" ? "typeTask" : it.type === "routine" ? "typeRoutine" : "typeHabit");
         card.innerHTML = `
           <div class="head"><strong>${it.title}</strong><span class="muted">${typeLabel}</span></div>
-          <div class="muted" style="margin-top:4px;">${it.group || ""} • ${calcStreak(days)} ${t("streak")}</div>
+          <div class="muted" style="margin-top:4px;">${it.group || ""} • ${calcStreak(days)} ${t("streak")} • ${calcPct(days)}%</div>
+          <div class="muted" style="opacity:.75;margin-top:2px;">${t("dblHint")}</div>
           <div class="heatmap"></div>
-          <div class="actions">
+          <ul class="tasks-list"></ul>
+          <div class="actions" style="margin-top:10px;">
+            ${readOnly ? "" : `<button class="primary" data-today>${t("setToday")}</button>`}
             <button data-s>${t("shareTask")}</button>
-            ${readOnly ? "" : `<button data-d>${t("del")}</button>`}
+            ${readOnly ? "" : `<button class="danger" data-d>${t("del")}</button>`}
           </div>
         `;
+
+        card.ondblclick = (e) => {
+          if (e.target.closest("button,input,label")) return;
+          openDetailModal(it.id);
+        };
+
         const hm = card.querySelector(".heatmap");
         days.forEach((v, i) => {
           const b = document.createElement("button");
           b.className = `cell ${v ? "done" : ""}`;
+          b.title = fmtShort(dateForOffset(i));
           if (!readOnly) {
-            b.onclick = async () => {
-              days[i] = !days[i];
-              it.days = days;
-              await saveItems();
-              renderGrid(el("myGrid"), items, false);
-            };
+            b.onclick = async () => { days[i] = !days[i]; it.days = days; await saveItems(); };
           }
           hm.appendChild(b);
         });
+
+        const ul = card.querySelector(".tasks-list");
+        tasks.forEach((tk) => {
+          const li = document.createElement("li");
+          li.className = "task-row";
+          li.innerHTML = `<label><input type="checkbox" ${tk.done ? "checked" : ""} ${readOnly ? "disabled" : ""} /><span class="${tk.done ? "done-txt" : ""}">${tk.title}</span></label>`;
+          if (!readOnly) {
+            li.querySelector("input").onchange = async (ev) => { tk.done = ev.target.checked; await saveItems(); };
+          }
+          ul.appendChild(li);
+        });
+
+        if (!readOnly) {
+          card.querySelector("[data-today]").onclick = async () => {
+            days[DAYS - 1] = !days[DAYS - 1];
+            it.days = days;
+            await saveItems();
+          };
+          card.querySelector("[data-d]").onclick = async () => {
+            items = items.filter((x) => x.id !== it.id);
+            if (activeDetailId === it.id) el("detailModal").classList.remove("open");
+            await saveItems();
+          };
+        }
+
         card.querySelector("[data-s]").onclick = async () => {
           if (!currentUser) return;
           el("shareModalTitle").textContent = it.title;
@@ -304,68 +390,115 @@
             ownerName: profile?.username || currentUser.displayName || "User",
             scope: it.type || "habit",
             title: it.title,
-            items: [{ ...it, days }]
+            items: [{ ...it, days, tasks }]
           });
           el("shareModal").classList.add("open");
         };
-        if (!readOnly) {
-          card.querySelector("[data-d]").onclick = async () => {
-            items = items.filter((x) => x.id !== it.id);
-            await saveItems();
-            renderGrid(el("myGrid"), items, false);
-          };
-        }
+
         container.appendChild(card);
       });
     }
 
+    function openDetailModal(id) {
+      const it = items.find((x) => x.id === id);
+      if (!it) return;
+      activeDetailId = id;
+      const days = Array.isArray(it.days) ? it.days : Array(DAYS).fill(false);
+      const pct = calcPct(days);
+
+      el("detailTitle").textContent = it.title;
+      el("detailMeta").textContent = `${it.group || t("typeHabit")} • ${calcStreak(days)} ${t("streak")} • ${t("commitment")}: ${pct}%`;
+      el("detailPct").textContent = `${pct}%`;
+
+      const last14 = Array.from({ length: 14 }, (_, i) => (days[DAYS - 14 + i] ? 1 : 0));
+      drawBars(el("detailChart"), "detailGrad", last14);
+
+      const cal = el("detailCalendar");
+      cal.innerHTML = "";
+      days.forEach((v, i) => {
+        const d = dateForOffset(i);
+        const btn = document.createElement("button");
+        btn.className = `cal-day ${v ? "done" : ""} ${i === DAYS - 1 ? "today" : ""}`;
+        btn.textContent = fmtShort(d);
+        btn.onclick = async () => { days[i] = !days[i]; it.days = days; await saveItems(); openDetailModal(id); };
+        cal.appendChild(btn);
+      });
+
+      const isRoutine = it.type === "routine";
+      el("detailRoutineSection").style.display = isRoutine ? "" : "none";
+      if (isRoutine) {
+        it.tasks = Array.isArray(it.tasks) ? it.tasks : [];
+        const ul = el("detailTasksList");
+        ul.innerHTML = "";
+        it.tasks.forEach((tk) => {
+          const li = document.createElement("li");
+          li.className = "task-row";
+          li.innerHTML = `<label><input type="checkbox" ${tk.done ? "checked" : ""} /><span class="${tk.done ? "done-txt" : ""}">${tk.title}</span></label><button class="danger" style="padding:3px 8px;">✕</button>`;
+          li.querySelector("input").onchange = async (ev) => { tk.done = ev.target.checked; await saveItems(); openDetailModal(id); };
+          li.querySelector("button").onclick = async () => { it.tasks = it.tasks.filter((x) => x.id !== tk.id); await saveItems(); openDetailModal(id); };
+          ul.appendChild(li);
+        });
+      }
+
+      el("detailModal").classList.add("open");
+    }
+
     async function saveItems() {
       renderChart();
+      renderGrid(el("myGrid"), items, false);
       if (!currentUser) return;
       await setDoc(doc(db, "users", currentUser.uid), { items, updatedAt: Date.now() }, { merge: true });
     }
 
+    el("detailSetTodayBtn").onclick = async () => {
+      const it = items.find((x) => x.id === activeDetailId);
+      if (!it) return;
+      it.days = Array.isArray(it.days) ? it.days : Array(DAYS).fill(false);
+      it.days[DAYS - 1] = !it.days[DAYS - 1];
+      await saveItems();
+      openDetailModal(it.id);
+    };
+
+    el("addTaskBtn").onclick = async () => {
+      const title = el("newSubTaskInput").value.trim();
+      const it = items.find((x) => x.id === activeDetailId);
+      if (!title || !it) return;
+      it.tasks = Array.isArray(it.tasks) ? it.tasks : [];
+      it.tasks.push({ id: crypto.randomUUID(), title, done: false });
+      el("newSubTaskInput").value = "";
+      await saveItems();
+      openDetailModal(it.id);
+    };
+
+    el("setTodayAllBtn").onclick = async () => {
+      items.forEach((it) => {
+        it.days = Array.isArray(it.days) ? it.days : Array(DAYS).fill(false);
+        it.days[DAYS - 1] = true;
+      });
+      await saveItems();
+    };
+
+    el("closeDetailBtn").onclick = () => { activeDetailId = null; el("detailModal").classList.remove("open"); };
+    el("closeShareBtn").onclick = () => el("shareModal").classList.remove("open");
+    el("copyShareBtn").onclick = () => navigator.clipboard?.writeText(el("shareLinkBox").value);
+    el("langSelect").onchange = () => { lang = el("langSelect").value; localStorage.setItem("yabit_lang", lang); applyLang(); };
+    el("logoutBtn").onclick = async () => { clearCookie("yabit_uid"); await signOut(auth); goLogin(); };
+
     el("saveUsernameBtn").onclick = async () => {
       const username = el("usernameInput").value.trim().toLowerCase().replace(/[^a-z0-9_.-]/g, "");
       if (!username || !currentUser) return;
-      await setDoc(doc(db, "users", currentUser.uid), {
-        username,
-        email: currentUser.email || "",
-        displayName: currentUser.displayName || username
-      }, { merge: true });
+      await setDoc(doc(db, "users", currentUser.uid), { username, email: currentUser.email || "", displayName: currentUser.displayName || username }, { merge: true });
       profile = { ...(profile || {}), username };
       el("usernameModal").classList.remove("open");
       el("userLabel").textContent = `@${username}`;
     };
 
-    el("langSelect").onchange = () => {
-      lang = el("langSelect").value;
-      localStorage.setItem("yabit_lang", lang);
-      applyLang();
-    };
-
-    el("logoutBtn").onclick = async () => {
-      clearCookie("yabit_uid");
-      await signOut(auth);
-      goLogin();
-    };
-
-    el("closeShareBtn").onclick = () => el("shareModal").classList.remove("open");
-    el("copyShareBtn").onclick = () => navigator.clipboard?.writeText(el("shareLinkBox").value);
-
     el("addBtn").onclick = async () => {
       const title = el("titleInput").value.trim();
       if (!title || !currentUser) return;
-      items.push({
-        id: crypto.randomUUID(),
-        title,
-        type: el("typeSelect").value,
-        group: el("groupInput").value.trim(),
-        days: Array(DAYS).fill(false)
-      });
+      items.push({ id: crypto.randomUUID(), title, type: el("typeSelect").value, group: el("groupInput").value.trim(), days: Array(DAYS).fill(false), tasks: [] });
       el("titleInput").value = "";
       await saveItems();
-      renderGrid(el("myGrid"), items, false);
     };
 
     el("shareGroupBtn").onclick = async () => {
@@ -373,13 +506,7 @@
       const g = el("groupInput").value.trim();
       const list = g ? items.filter((x) => x.group === g) : items;
       el("shareModalTitle").textContent = g || "Group";
-      el("shareLinkBox").value = await createShareLink({
-        ownerUid: currentUser.uid,
-        ownerName: profile?.username || "User",
-        scope: "group",
-        title: g || "Group",
-        items: list
-      });
+      el("shareLinkBox").value = await createShareLink({ ownerUid: currentUser.uid, ownerName: profile?.username || "User", scope: "group", title: g || "Group", items: list });
       el("shareModal").classList.add("open");
     };
 
@@ -387,13 +514,7 @@
       if (!currentUser) return;
       const list = items.filter((x) => x.type === "routine");
       el("shareModalTitle").textContent = "Routine";
-      el("shareLinkBox").value = await createShareLink({
-        ownerUid: currentUser.uid,
-        ownerName: profile?.username || "User",
-        scope: "routine",
-        title: "Routine",
-        items: list.length ? list : items
-      });
+      el("shareLinkBox").value = await createShareLink({ ownerUid: currentUser.uid, ownerName: profile?.username || "User", scope: "routine", title: "Routine", items: list.length ? list : items });
       el("shareModal").classList.add("open");
     };
 
@@ -401,24 +522,15 @@
       const uid = el("friendUidInput").value.trim();
       unsubFriend?.();
       if (!uid) return;
-      unsubFriend = onSnapshot(
-        doc(db, "users", uid),
-        (snap) => renderGrid(el("friendGrid"), snap.exists() ? (snap.data().items || []) : [], true),
-        (err) => showErr("Friend sync error: " + err.message)
-      );
+      unsubFriend = onSnapshot(doc(db, "users", uid), (snap) => renderGrid(el("friendGrid"), snap.exists() ? (snap.data().items || []) : [], true), (e) => showErr(e.message));
     };
 
     onAuthStateChanged(auth, async (user) => {
       currentUser = user;
       unsubMine?.();
-      if (!user) {
-        if (el("appRoot")) el("appRoot").style.display = "none";
-        goLogin();
-        return;
-      }
-
+      if (!user) { el("appRoot").style.display = "none"; goLogin(); return; }
       setCookie("yabit_uid", user.uid, 30);
-      if (el("appRoot")) el("appRoot").style.display = "";
+      el("appRoot").style.display = "";
 
       try {
         const ref = doc(db, "users", user.uid);
@@ -431,18 +543,13 @@
           el("userLabel").textContent = `@${profile.username}`;
         }
 
-        unsubMine = onSnapshot(
-          ref,
-          (s) => {
-            items = s.exists() && Array.isArray(s.data().items) ? s.data().items : [];
-            renderChart();
-            renderGrid(el("myGrid"), items, false);
-          },
-          (err) => showErr("Firestore error: " + err.message)
-        );
-      } catch (err) {
-        showErr("Profile error: " + err.message);
-      }
+        unsubMine = onSnapshot(ref, (s) => {
+          items = s.exists() && Array.isArray(s.data().items) ? s.data().items : [];
+          renderChart();
+          renderGrid(el("myGrid"), items, false);
+          if (activeDetailId) openDetailModal(activeDetailId);
+        }, (e) => showErr(e.message));
+      } catch (e) { showErr(e.message); }
     });
 
     applyLang();
