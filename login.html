@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YaBit — Login</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800&family=IBM+Plex+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070b08; --card: #0e1511; --border: #000000; --hover: #22c55e;
+      --green: #22c55e; --green-dark: #052e16; --text: #ffffff; --muted: #a7f3d0;
+    }
+    * { box-sizing: border-box; font-family: "Space Grotesk", "Cairo", sans-serif; }
+    body {
+      margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .card {
+      width: 100%; max-width: 400px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 28px 24px; text-align: center; transition: .2s;
+    }
+    .card:hover { border-color: var(--hover); box-shadow: 0 0 0 1px var(--hover); }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-family: "IBM Plex Mono", monospace; font-size: 28px; font-weight: 700; margin-bottom: 6px; }
+    .muted { color: var(--muted); font-size: 13px; margin: 0 0 22px; }
+    .actions { display: flex; flex-direction: column; gap: 10px; }
+    button, select {
+      width: 100%; background: var(--card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px 14px; font-size: 15px; font-weight: 700; cursor: pointer; transition: .15s;
+    }
+    button.primary { background: var(--green); color: var(--green-dark); }
+    button:hover, select:focus { outline: none; border-color: var(--hover); box-shadow: 0 0 0 1px var(--hover); }
+    .err { color: #4ade80; font-size: 12px; min-height: 16px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="brand">
+      <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <rect width="32" height="32" rx="8" fill="#22c55e"/>
+        <rect x="7" y="7" width="8" height="8" rx="2" fill="#052e16"/>
+        <rect x="17" y="7" width="8" height="8" rx="2" fill="#ffffff"/>
+        <rect x="7" y="17" width="8" height="8" rx="2" fill="#ffffff"/>
+        <rect x="17" y="17" width="8" height="8" rx="2" fill="#052e16"/>
+      </svg>
+      <span>YaBit</span>
+    </div>
+    <p class="muted" id="desc"></p>
+    <div class="actions">
+      <button class="primary" id="loginBtn">Login</button>
+      <select id="langSelect" aria-label="Language">
+        <option value="en">English</option>
+        <option value="ar">العربية</option>
+      </select>
+    </div>
+    <div class="err" id="errBox"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth, GoogleAuthProvider, signInWithPopup,
+      onAuthStateChanged, setPersistence, browserLocalPersistence
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyC4J3Ao1bVoXrBc7kH3_9kLbS0sqcV7ywY",
+      authDomain: "yabit-12b71.firebaseapp.com",
+      projectId: "yabit-12b71",
+      storageBucket: "yabit-12b71.firebasestorage.app",
+      messagingSenderId: "705558008917",
+      appId: "1:705558008917:web:8dc1192d2c08648ca130dc",
+      measurementId: "G-0X2N3EYS3R"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+    await setPersistence(auth, browserLocalPersistence);
+
+    const setCookie = (k, v, days = 30) => {
+      document.cookie = `${k}=${encodeURIComponent(v)}; max-age=${days * 86400}; path=/; SameSite=Lax`;
+    };
+
+    const I18N = {
+      en: { dir: "ltr", desc: "Track habits & share progress with friends.", login: "Login" },
+      ar: { dir: "rtl", desc: "تتبع عاداتك وشارك تقدمك مع أصدقائك.", login: "Login" }
+    };
+
+    let lang = localStorage.getItem("yabit_lang") || "en";
+    const goHome = () => location.replace(`${location.href.replace(/login\.html.*$/, "")}index.html`);
+
+    function applyLang() {
+      document.documentElement.lang = lang;
+      document.documentElement.dir = I18N[lang].dir;
+      langSelect.value = lang;
+      desc.textContent = I18N[lang].desc;
+      loginBtn.textContent = I18N[lang].login;
+    }
+
+    langSelect.onchange = () => { lang = langSelect.value; localStorage.setItem("yabit_lang", lang); applyLang(); };
+    loginBtn.onclick = async () => {
+      errBox.textContent = "";
+      try {
+        const res = await signInWithPopup(auth, provider);
+        setCookie("yabit_uid", res.user.uid, 30);
+        goHome();
+      } catch (e) { errBox.textContent = e.message || "Login failed"; }
+    };
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) { setCookie("yabit_uid", user.uid, 30); goHome(); }
+    });
+
+    applyLang();
+  </script>
+</body>
+</html>
