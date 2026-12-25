@@ -137,7 +137,6 @@
     <div class="grid" id="coopGrid"></div>
   </div>
 
-  <!-- Detail Modal -->
   <div class="modal-out" id="detailModal">
     <div class="modal">
       <div class="head">
@@ -183,7 +182,6 @@
     </div>
   </div>
 
-  <!-- Username Modal -->
   <div class="modal-out" id="usernameModal">
     <div class="modal" style="max-width:420px;text-align:center;">
       <strong data-i18n="chooseUsername"></strong>
@@ -194,7 +192,6 @@
     </div>
   </div>
 
-  <!-- Share Modal -->
   <div class="modal-out" id="shareModal">
     <div class="modal" style="max-width:480px;">
       <div class="head">
@@ -538,13 +535,19 @@
             </div>
           `;
         }).join("");
+        const shareUrl = `${baseUrl()}share.html?id=${coopId}`;
         summaryCard.innerHTML = `
           <div class="head"><strong>${data.title || "Shared"}</strong><span class="muted">${members.length}</span></div>
           ${rowsHtml}
           <div class="actions" style="margin-top:12px;">
-            <a class="pill active" href="${baseUrl()}share.html?id=${coopId}">${t("openCompare")}</a>
+            <a class="pill active" href="${shareUrl}">${t("openCompare")}</a>
+            <button data-copy-room>${t("copy")}</button>
           </div>
         `;
+        summaryCard.querySelector("[data-copy-room]").onclick = async () => {
+          await navigator.clipboard?.writeText(shareUrl);
+          el("syncStatus").textContent = t("copied");
+        };
         grid.appendChild(summaryCard);
       });
     }
