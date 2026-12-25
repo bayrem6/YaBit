@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>YaBit — Share & Compare</title>
+  <title>YaBit</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800&family=IBM+Plex+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
@@ -14,38 +14,62 @@
     }
     * { box-sizing: border-box; font-family: "Space Grotesk", "Cairo", sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
-    .app { max-width: 1120px; margin: 0 auto; }
-    .top { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .app { max-width: 1160px; margin: 0 auto; }
+    .top, .bar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 14px; }
     .brand { display: inline-flex; align-items: center; gap: 10px; font-family: "IBM Plex Mono", monospace; font-size: 24px; font-weight: 700; }
-    button, select {
+    input, select, button, textarea {
       background: var(--card); color: var(--text); border: 1px solid var(--border);
-      border-radius: 10px; padding: 9px 14px; font-size: 14px; font-weight: 700; cursor: pointer; transition: .15s;
+      border-radius: 10px; padding: 9px 12px; font-size: 14px; transition: .15s;
     }
-    button:hover, select:focus { outline: none; border-color: var(--hover); box-shadow: 0 0 0 1px var(--hover); }
+    button { cursor: pointer; font-weight: 700; }
+    button:hover, input:focus, select:focus, textarea:focus { outline: none; border-color: var(--hover); box-shadow: 0 0 0 1px var(--hover); }
     .primary { background: var(--green); color: var(--green-dark); }
-    .meta, .box, .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; transition: .2s;
-    }
-    .meta:hover, .box:hover, .card:hover { border-color: var(--hover); box-shadow: 0 0 0 1px var(--hover); }
-    .meta { margin-bottom: 18px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
-    .muted { color: var(--muted); font-size: 12px; font-family: "IBM Plex Mono", "Cairo", monospace; }
+    .danger:hover { border-color: #ef4444; box-shadow: 0 0 0 1px #ef4444; color: #fecaca; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; }
-    .heatmap { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; margin-top: 10px; }
-    .cell { aspect-ratio: 1; border-radius: 4px; background: var(--empty); border: 1px solid var(--border); padding: 0; }
-    .cell.done { background: var(--green); }
-    .cell.btn { cursor: pointer; }
-    .tasks { margin-top: 10px; display: flex; flex-direction: column; gap: 5px; }
-    .task { background: #090e0b; padding: 6px 8px; border-radius: 8px; font-size: 12px; color: var(--muted); }
-    .task.done { color: #ffffff; text-decoration: line-through; }
-    .cmp-row { margin-top: 10px; }
-    .cmp-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
-    .prog-wrap { width: 100%; height: 9px; background: var(--empty); border-radius: 999px; overflow: hidden; }
+    .card, .box {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .card:hover, .box:hover { border-color: var(--hover); box-shadow: 0 0 0 1px var(--hover); }
+    .card.frozen { opacity: .78; border-style: dashed; }
+    .head, .actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .muted { color: var(--muted); font-size: 12px; font-family: "IBM Plex Mono", "Cairo", monospace; }
+    .prog-wrap { width: 100%; height: 7px; background: var(--empty); border-radius: 999px; overflow: hidden; margin: 8px 0 4px; }
     .prog-bar { height: 100%; background: var(--green); transition: width .2s; }
-    #statusBox { margin-bottom: 14px; font-size: 13px; color: var(--muted); }
+    .heatmap { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; margin: 10px 0; }
+    .cell { aspect-ratio: 1; border-radius: 4px; background: var(--empty); border: 1px solid var(--border); cursor: pointer; padding: 0; }
+    .cell.done { background: var(--green); }
+    .tasks-list { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
+    .task-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #090e0b; padding: 6px 8px; border-radius: 8px; font-size: 12px; }
+    .task-row label { display: flex; align-items: center; gap: 6px; cursor: pointer; flex: 1; }
+    .task-row .done-txt { text-decoration: line-through; color: var(--muted); }
+    svg.chart { width: 100%; height: 145px; display: block; }
+    .modal-out {
+      position: fixed; inset: 0; background: rgba(0,0,0,.85); display: none;
+      align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-out.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 700px; max-height: 90vh; overflow: auto;
+      background: var(--card); border: 1px solid var(--hover); border-radius: 16px; padding: 20px;
+    }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 12px 0 16px; }
+    .cal-day {
+      background: var(--empty); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 4px; text-align: center; font-size: 12px; cursor: pointer;
+    }
+    .cal-day.done { background: var(--green); color: var(--green-dark); font-weight: 800; }
+    .cal-day.today { outline: 2px solid #ffffff; }
+    textarea { width: 100%; min-height: 76px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin: 8px 0; }
+    #errBanner { display: none; background: #142b1c; border: 1px solid var(--hover); color: #dcfce7; padding: 10px 12px; border-radius: 10px; margin-bottom: 12px; font-size: 13px; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .pill { font-size: 12px; padding: 6px 12px; border-radius: 999px; background: #090e0b; border: 1px solid var(--border); cursor: pointer; color: var(--text); text-decoration: none; }
+    .pill:hover, .pill.active { border-color: var(--hover); color: var(--muted); }
   </style>
 </head>
 <body>
-  <div class="app">
+  <div id="errBanner"></div>
+  <div class="app" id="appRoot">
     <div class="top">
       <div class="brand">
         <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true">
@@ -57,47 +81,145 @@
         </svg>
         <span>YaBit</span>
       </div>
-      <div style="display:flex;gap:8px;align-items:center;">
+      <div class="bar" style="margin:0;">
+        <span class="muted" id="syncStatus">Syncing...</span>
         <select id="langSelect" aria-label="Language">
           <option value="en">English</option>
           <option value="ar">العربية</option>
         </select>
-        <button id="backBtn"></button>
+        <span class="muted" id="userLabel"></span>
+        <button id="copyUidBtn">UID</button>
+        <button id="exportJsonBtn">JSON</button>
+        <button id="logoutBtn"></button>
       </div>
     </div>
 
-    <div class="meta">
-      <div>
-        <strong id="shareTitle" style="font-size:18px;">Loading...</strong>
-        <div class="muted" id="shareOwner" style="margin-top:4px;"></div>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button id="joinBtn"></button>
-        <button class="primary" id="importBtn" disabled></button>
-      </div>
+    <div class="bar">
+      <input id="titleInput" />
+      <select id="typeSelect">
+        <option value="habit" data-i18n="typeHabit"></option>
+        <option value="task" data-i18n="typeTask"></option>
+        <option value="routine" data-i18n="typeRoutine"></option>
+      </select>
+      <input id="groupInput" />
+      <input id="targetInput" type="number" min="1" max="7" value="5" style="width:74px;" title="Weekly target (1-7)" />
+      <button class="primary" id="addBtn"></button>
+      <button id="setTodayAllBtn"></button>
+      <button id="coopBtn">Co-op</button>
+      <button id="shareGroupBtn"></button>
+      <button id="shareRoutineBtn"></button>
     </div>
 
-    <div id="statusBox"></div>
-
-    <div class="box" style="margin-bottom:18px;">
-      <strong id="cmpTitle"></strong>
-      <div id="compareList"></div>
+    <div class="bar" style="justify-content:flex-start;">
+      <input id="searchInput" style="min-width:220px;flex:1;" />
+      <select id="filterTypeSelect">
+        <option value="all" data-i18n="filterAll"></option>
+        <option value="habit" data-i18n="typeHabit"></option>
+        <option value="task" data-i18n="typeTask"></option>
+        <option value="routine" data-i18n="typeRoutine"></option>
+      </select>
+      <button id="toggleArchiveBtn"></button>
     </div>
 
-    <h3 id="membersHeading" style="margin-bottom:10px;"></h3>
-    <div class="grid" id="membersGrid"></div>
+    <div class="box" style="margin-bottom:16px;">
+      <div class="head">
+        <strong data-i18n="chartTitle"></strong>
+        <span class="muted" id="chartSummary"></span>
+      </div>
+      <svg id="barChart" class="chart" viewBox="0 0 700 145"></svg>
+    </div>
 
-    <h3 id="itemsHeading" style="margin:22px 0 10px;"></h3>
-    <div class="grid" id="shareGrid"></div>
+    <h3 data-i18n="myItems"></h3>
+    <div class="grid" id="myGrid"></div>
+
+    <h3 style="margin-top:24px;" data-i18n="sharedRoomsTitle"></h3>
+    <div class="pill-row" id="coopRoomsRow"></div>
+    <div class="grid" id="coopGrid"></div>
+  </div>
+
+  <div class="modal-out" id="detailModal">
+    <div class="modal">
+      <div class="head">
+        <div>
+          <strong id="detailTitle" style="font-size:19px;"></strong>
+          <div class="muted" id="detailMeta"></div>
+        </div>
+        <div class="actions">
+          <button id="detailFreezeBtn"></button>
+          <button id="detailArchiveBtn"></button>
+          <button id="closeDetailBtn">✕</button>
+        </div>
+      </div>
+
+      <div class="box" style="margin:12px 0;">
+        <div class="head">
+          <strong data-i18n="detailChart"></strong>
+          <span class="muted" id="detailPct"></span>
+        </div>
+        <svg id="detailChart" class="chart" viewBox="0 0 700 145"></svg>
+      </div>
+
+      <div class="head">
+        <strong data-i18n="calendarTitle"></strong>
+        <button class="primary" id="detailSetTodayBtn"></button>
+      </div>
+      <div class="cal-grid" id="detailCalendar"></div>
+
+      <div style="margin-top:10px;">
+        <strong data-i18n="noteTitle"></strong>
+        <textarea id="detailNoteInput"></textarea>
+        <button class="primary" id="saveNoteBtn"></button>
+      </div>
+
+      <div id="detailRoutineSection" style="display:none;margin-top:14px;">
+        <strong data-i18n="routineTasks"></strong>
+        <div class="bar" style="margin-top:8px;">
+          <input id="newSubTaskInput" style="flex:1;" />
+          <button class="primary" id="addTaskBtn"></button>
+        </div>
+        <ul class="tasks-list" id="detailTasksList"></ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-out" id="usernameModal">
+    <div class="modal" style="max-width:420px;text-align:center;">
+      <strong data-i18n="chooseUsername"></strong>
+      <input id="usernameInput" style="width:100%;margin:12px 0;" placeholder="username" />
+      <div class="actions" style="justify-content:center;">
+        <button class="primary" id="saveUsernameBtn" data-i18n="save"></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-out" id="shareModal">
+    <div class="modal" style="max-width:480px;">
+      <div class="head">
+        <strong id="shareModalTitle"></strong>
+        <button id="closeShareBtn">✕</button>
+      </div>
+      <textarea id="shareLinkBox" readonly></textarea>
+      <div class="actions">
+        <button class="primary" id="copyShareBtn" data-i18n="copy"></button>
+        <a class="pill" id="openShareDirectLink" href="#" target="_blank" rel="noopener">Open</a>
+      </div>
+    </div>
   </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth, onAuthStateChanged, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getAuth, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, addDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const el = (id) => document.getElementById(id);
-    const setCookie = (k, v, days = 30) => { document.cookie = `${k}=${encodeURIComponent(v)}; max-age=${days * 86400}; path=/; SameSite=Lax`; };
+    const showErr = (msg) => {
+      const b = el("errBanner");
+      if (!b) return;
+      b.style.display = "block";
+      b.textContent = msg;
+    };
+    window.addEventListener("error", (e) => showErr(e.message || "Error"));
+    window.addEventListener("unhandledrejection", (e) => showErr(e.reason?.message || String(e.reason || "Error")));
 
     const firebaseConfig = {
       apiKey: "AIzaSyC4J3Ao1bVoXrBc7kH3_9kLbS0sqcV7ywY",
@@ -114,201 +236,433 @@
     const db = getFirestore(app);
     setPersistence(auth, browserLocalPersistence).catch(() => {});
 
+    const setCookie = (k, v, days = 30) => { document.cookie = `${k}=${encodeURIComponent(v)}; max-age=${days * 86400}; path=/; SameSite=Lax`; };
+    const clearCookie = (k) => { document.cookie = `${k}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`; };
+
     const DAYS = 56;
     const I18N = {
       en: {
-        dir: "ltr", back: "Back", join: "Sync my card", importBtn: "Import to my YaBit",
-        cmpTitle: "Side-by-side Comparison", membersHeading: "Each person's progress",
-        itemsHeading: "Shared items", setToday: "Set today", streak: "Streak",
-        by: "Shared by", scope: "Type", notFound: "Share not found.", imported: "Imported successfully.",
-        joined: "Synced to comparison.", needLogin: "Login first.", you: "You", friend: "Friend"
+        dir: "ltr", logout: "Logout", titlePh: "Habit / Task / Routine title", groupPh: "Routine or group name",
+        searchPh: "Search items... (Ctrl+K)", add: "Add", setTodayAll: "Set today", shareGroup: "Share group",
+        shareRoutine: "Share routine", shareTask: "Share", setToday: "Set today", del: "Delete",
+        chartTitle: "Completion Chart (14 days)", myItems: "My Items", sharedRoomsTitle: "Shared & Friends Compare",
+        chooseUsername: "Choose your username", save: "Save", copy: "Copy", openCompare: "Open compare",
+        typeHabit: "Habit", typeTask: "Task", typeRoutine: "Routine", filterAll: "All types",
+        streak: "Streak", best: "Best", week: "Week", frozen: "Frozen", freeze: "Freeze", unfreeze: "Unfreeze",
+        archive: "Archive", unarchive: "Restore", showArchived: "Show archived", showActive: "Show active",
+        detailChart: "Commitment Chart (14 days)", calendarTitle: "Calendar (Last 56 days)",
+        routineTasks: "Routine Tasks", addTaskPh: "Add task inside this routine", addTask: "Add task",
+        noteTitle: "Daily / Item Note", saveNote: "Save note", dblHint: "Double-click for calendar, note & stats",
+        commitment: "Commitment", synced: "Synced", saving: "Saving...", copied: "Copied!"
       },
       ar: {
-        dir: "rtl", back: "رجوع", join: "مزامنة بطاقتي", importBtn: "استيراد إلى حسابي",
-        cmpTitle: "المقارنة بين المشاركين", membersHeading: "تقدم كل شخص لوحده",
-        itemsHeading: "العناصر المشاركة", setToday: "Set today", streak: "سلسلة",
-        by: "مشاركة من", scope: "النوع", notFound: "الرابط غير موجود.", imported: "تم الاستيراد بنجاح.",
-        joined: "تمت المزامنة مع المقارنة.", needLogin: "سجّل الدخول أولاً.", you: "أنت", friend: "صديق"
+        dir: "rtl", logout: "خروج", titlePh: "اسم العادة / المهمة / الروتين", groupPh: "اسم الروتين أو المجموعة",
+        searchPh: "ابحث في العناصر... (Ctrl+K)", add: "إضافة", setTodayAll: "Set today", shareGroup: "مشاركة مجموعة",
+        shareRoutine: "مشاركة روتين", shareTask: "مشاركة", setToday: "Set today", del: "حذف",
+        chartTitle: "الرسم البياني (14 يوماً)", myItems: "عناصري", sharedRoomsTitle: "المشاركات والمقارنة مع الأصدقاء",
+        chooseUsername: "اكتب اليوزر نيم الخاص بك", save: "حفظ", copy: "نسخ", openCompare: "فتح المقارنة",
+        typeHabit: "عادة", typeTask: "مهمة", typeRoutine: "روتين", filterAll: "كل الأنواع",
+        streak: "سلسلة", best: "الأفضل", week: "الأسبوع", frozen: "مجمد", freeze: "تجميد", unfreeze: "فك التجميد",
+        archive: "أرشفة", unarchive: "استرجاع", showArchived: "عرض المؤرشف", showActive: "عرض النشط",
+        detailChart: "رسم الالتزام (14 يوماً)", calendarTitle: "الكالندر (آخر 56 يوماً)",
+        routineTasks: "مهام الروتين", addTaskPh: "أضف مهمة داخل هذا الروتين", addTask: "إضافة مهمة",
+        noteTitle: "ملاحظة العنصر", saveNote: "حفظ الملاحظة", dblHint: "اضغط مرتين للكالندر والملاحظة والإحصائيات",
+        commitment: "الالتزام", synced: "محفوظ", saving: "جاري الحفظ...", copied: "تم النسخ!"
       }
     };
 
     let lang = localStorage.getItem("yabit_lang") || "en";
-    let currentUser = null, shareData = null;
-    const shareId = new URLSearchParams(location.search).get("id");
+    let currentUser = null, profile = null, items = [], coopRooms = [];
+    let activeDetailId = null, activeCoopId = null, showArchived = false;
+    let unsubMine = null, unsubCoop = null, redirecting = false;
+
     const t = (k) => I18N[lang][k];
     const baseUrl = () => location.href.replace(/[^/]*$/, "");
+    const goLogin = () => { if (!redirecting) { redirecting = true; location.replace(`${baseUrl()}login.html`); } };
 
+    const dateForOffset = (offsetFromEnd) => {
+      const d = new Date();
+      d.setDate(d.getDate() - (DAYS - 1 - offsetFromEnd));
+      return d;
+    };
+    const fmtShort = (d) => `${d.getMonth() + 1}/${d.getDate()}`;
     const calcStreak = (days = []) => { let s = 0; for (let i = days.length - 1; i >= 0; i--) { if (days[i]) s++; else break; } return s; };
+    const calcBestStreak = (days = []) => {
+      let best = 0, cur = 0;
+      for (const v of days) { if (v) { cur++; if (cur > best) best = cur; } else cur = 0; }
+      return best;
+    };
+    const calcWeekDone = (days = []) => days.slice(-7).filter(Boolean).length;
     const calcPct = (days = []) => Math.round((days.filter(Boolean).length / DAYS) * 100);
+
+    async function createShareLink(data, mode = "") {
+      const uid = currentUser.uid;
+      const uname = profile?.username || currentUser.displayName?.split(" ")[0] || uid.slice(0, 6);
+      const seedDays = (data.items?.[0]?.days && Array.isArray(data.items[0].days))
+        ? [...data.items[0].days] : Array(DAYS).fill(false);
+
+      const ref = await addDoc(collection(db, "shares"), {
+        ...data,
+        ownerUid: uid,
+        ownerName: uname,
+        members: [{ uid, name: uname }],
+        memberDays: { [uid]: seedDays },
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      });
+
+      if (!coopRooms.some((r) => r.id === ref.id)) {
+        coopRooms.push({ id: ref.id, title: data.title || "Shared" });
+        await saveItems();
+      }
+      watchCoop(ref.id);
+      const url = `${baseUrl()}share.html?id=${ref.id}${mode ? `&mode=${mode}` : ""}`;
+      el("openShareDirectLink").href = url;
+      el("openShareDirectLink").textContent = t("openCompare");
+      return url;
+    }
 
     function applyLang() {
       document.documentElement.lang = lang;
       document.documentElement.dir = I18N[lang].dir;
       el("langSelect").value = lang;
-      el("backBtn").textContent = t("back");
-      el("joinBtn").textContent = t("join");
-      el("importBtn").textContent = t("importBtn");
-      el("cmpTitle").textContent = t("cmpTitle");
-      el("membersHeading").textContent = t("membersHeading");
-      el("itemsHeading").textContent = t("itemsHeading");
-      if (shareData) {
-        el("shareOwner").textContent = `${t("by")} @${shareData.ownerName || "user"} • ${t("scope")}: ${shareData.scope || "habit"}`;
-      }
+      el("logoutBtn").textContent = t("logout");
+      el("titleInput").placeholder = t("titlePh");
+      el("groupInput").placeholder = t("groupPh");
+      el("searchInput").placeholder = t("searchPh");
+      el("addBtn").textContent = t("add");
+      el("setTodayAllBtn").textContent = t("setTodayAll");
+      el("shareGroupBtn").textContent = t("shareGroup");
+      el("shareRoutineBtn").textContent = t("shareRoutine");
+      el("toggleArchiveBtn").textContent = showArchived ? t("showActive") : t("showArchived");
+      el("detailSetTodayBtn").textContent = t("setToday");
+      el("newSubTaskInput").placeholder = t("addTaskPh");
+      el("addTaskBtn").textContent = t("addTask");
+      el("saveNoteBtn").textContent = t("saveNote");
+      el("openShareDirectLink").textContent = t("openCompare");
+      document.querySelectorAll("[data-i18n]").forEach((n) => { n.textContent = t(n.dataset.i18n); });
+      renderChart();
+      renderMyGrid();
+      if (activeDetailId) openDetailModal(activeDetailId);
     }
 
-    function getParticipants() {
-      const members = Array.isArray(shareData?.members) ? [...shareData.members] : [];
-      if (shareData?.ownerUid && !members.some((m) => m.uid === shareData.ownerUid)) {
-        members.unshift({ uid: shareData.ownerUid, name: shareData.ownerName || "Owner" });
-      }
-      return members;
+    function drawBars(svg, gradId, ratios) {
+      if (!svg) return;
+      const defs = `<defs><linearGradient id="${gradId}" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#4ade80"/><stop offset="100%" stop-color="#16a34a"/></linearGradient></defs>`;
+      const bars = ratios.map((r, i) => {
+        const h = Math.max(6, Math.round(r * 116));
+        return `<rect x="${14 + i * 48}" y="${136 - h}" width="32" height="${h}" rx="6" fill="url(#${gradId})" opacity="${0.35 + r * 0.65}" />`;
+      }).join("");
+      svg.innerHTML = defs + bars;
     }
 
-    async function saveMemberDays(uid, days) {
-      if (!shareId || !currentUser) return;
-      try {
-        await updateDoc(doc(db, "shares", shareId), { [`memberDays.${uid}`]: days, updatedAt: Date.now() });
-      } catch (e) { el("statusBox").textContent = e.message; }
+    function renderChart() {
+      const active = items.filter((x) => !x.archived);
+      const last14 = Array.from({ length: 14 }, (_, i) => {
+        const idx = DAYS - 14 + i;
+        return active.length ? active.filter((x) => x.days?.[idx]).length / active.length : 0;
+      });
+      el("chartSummary").textContent = `${Math.round((last14.reduce((a, b) => a + b, 0) / 14) * 100)}%`;
+      drawBars(el("barChart"), "greenGrad", last14);
     }
 
-    function renderComparisonAndMembers() {
-      if (!shareData) return;
-      const participants = getParticipants();
-      const memberDays = shareData.memberDays || {};
-      const fallbackDays = (shareData.items?.[0]?.days) || Array(DAYS).fill(false);
+    function filteredItems() {
+      const q = (el("searchInput").value || "").trim().toLowerCase();
+      const ft = el("filterTypeSelect").value;
+      return items.filter((it) => {
+        if (Boolean(it.archived) !== showArchived) return false;
+        if (ft !== "all" && (it.type || "habit") !== ft) return false;
+        if (!q) return true;
+        return (it.title || "").toLowerCase().includes(q) || (it.group || "").toLowerCase().includes(q);
+      });
+    }
 
-      const ranked = participants.map((m) => {
-        const rawDays = Array.isArray(memberDays[m.uid]) ? memberDays[m.uid] : (m.uid === shareData.ownerUid ? fallbackDays : Array(DAYS).fill(false));
-        const days = [...rawDays];
-        while (days.length < DAYS) days.push(false);
-        return { ...m, days, pct: calcPct(days), streak: calcStreak(days) };
-      }).sort((a, b) => b.pct - a.pct);
-
-      const cmpBox = el("compareList");
-      cmpBox.innerHTML = "";
-      const grid = el("membersGrid");
-      grid.innerHTML = "";
-
-      ranked.forEach((m, rankIdx) => {
-        const isMe = currentUser && currentUser.uid === m.uid;
-        const roleLabel = isMe ? ` (${t("you")})` : ` (${t("friend")})`;
-
-        const row = document.createElement("div");
-        row.className = "cmp-row";
-        row.innerHTML = `
-          <div class="cmp-head"><strong>#${rankIdx + 1} @${m.name || m.uid.slice(0, 6)}${roleLabel}</strong><span class="muted">${m.pct}% • ${m.streak} ${t("streak")}</span></div>
-          <div class="prog-wrap"><div class="prog-bar" style="width:${m.pct}%;"></div></div>
-        `;
-        cmpBox.appendChild(row);
-
+    function renderMyGrid() {
+      const container = el("myGrid");
+      container.innerHTML = "";
+      filteredItems().forEach((it) => {
+        const days = Array.isArray(it.days) ? it.days : Array(DAYS).fill(false);
+        const tasks = Array.isArray(it.tasks) ? it.tasks : [];
+        const target = Math.min(7, Math.max(1, Number(it.weeklyTarget) || 5));
+        const weekDone = calcWeekDone(days);
+        const weekPct = Math.min(100, Math.round((weekDone / target) * 100));
         const card = document.createElement("div");
-        card.className = "card";
+        card.className = `card ${it.frozen ? "frozen" : ""}`;
+        const typeLabel = t(it.type === "task" ? "typeTask" : it.type === "routine" ? "typeRoutine" : "typeHabit");
         card.innerHTML = `
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <strong>#${rankIdx + 1} @${m.name || m.uid.slice(0, 6)}${roleLabel}</strong>
-            <span class="muted">${m.pct}% • ${m.streak} ${t("streak")}</span>
-          </div>
+          <div class="head"><strong>${it.title}</strong><span class="muted">${typeLabel}${it.frozen ? ` • ${t("frozen")}` : ""}</span></div>
+          <div class="muted" style="margin-top:4px;">${it.group || ""} • ${t("streak")}: ${calcStreak(days)} • ${t("best")}: ${calcBestStreak(days)} • ${calcPct(days)}%</div>
+          <div class="muted" style="margin-top:2px;">${t("week")}: ${weekDone}/${target}</div>
+          <div class="prog-wrap"><div class="prog-bar" style="width:${weekPct}%;"></div></div>
+          <div class="muted" style="opacity:.75;margin-top:2px;">${t("dblHint")}</div>
           <div class="heatmap"></div>
-          ${isMe ? `<div style="margin-top:10px;"><button class="primary" data-today>${t("setToday")}</button></div>` : ""}
+          <ul class="tasks-list"></ul>
+          <div class="actions" style="margin-top:10px;">
+            <button class="primary" data-today>${t("setToday")}</button>
+            <button data-s>${t("shareTask")}</button>
+            <button class="danger" data-d>${t("del")}</button>
+          </div>
         `;
+        card.ondblclick = (e) => { if (!e.target.closest("button,input,label")) openDetailModal(it.id); };
+
         const hm = card.querySelector(".heatmap");
-        m.days.forEach((v, i) => {
+        days.forEach((v, i) => {
           const b = document.createElement("button");
-          b.className = `cell ${v ? "done" : ""} ${isMe ? "btn" : ""}`;
-          if (isMe && shareId) {
-            b.onclick = async () => { const next = [...m.days]; next[i] = !next[i]; await saveMemberDays(m.uid, next); };
-          }
+          b.className = `cell ${v ? "done" : ""}`;
+          b.title = fmtShort(dateForOffset(i));
+          b.onclick = async () => { days[i] = !days[i]; it.days = days; await saveItems(); };
           hm.appendChild(b);
         });
-        const btnToday = card.querySelector("[data-today]");
-        if (btnToday && shareId) {
-          btnToday.onclick = async () => { const next = [...m.days]; next[DAYS - 1] = !next[DAYS - 1]; await saveMemberDays(m.uid, next); };
-        }
-        grid.appendChild(card);
-      });
-    }
 
-    function renderItems(list = []) {
-      const grid = el("shareGrid");
-      grid.innerHTML = "";
-      list.forEach((it) => {
-        const entries = Array.isArray(it.entries) ? it.entries : [];
-        const card = document.createElement("div");
-        card.className = "card";
-        card.innerHTML = `<strong>${it.title || "Item"}</strong><div class="muted">${it.type || "habit"}</div><div class="tasks"></div>`;
-        const tkBox = card.querySelector(".tasks");
-        entries.forEach((entry) => {
-          const r = document.createElement("div");
-          r.className = `task ${entry.done ? "done" : ""}`;
-          r.textContent = `${entry.done ? "✓" : "○"} ${entry.title} (${entry.type || "habit"})`;
-          tkBox.appendChild(r);
+        const ul = card.querySelector(".tasks-list");
+        tasks.forEach((tk) => {
+          const li = document.createElement("li");
+          li.className = "task-row";
+          li.innerHTML = `<label><input type="checkbox" ${tk.done ? "checked" : ""} /><span class="${tk.done ? "done-txt" : ""}">${tk.title}</span></label>`;
+          li.querySelector("input").onchange = async (ev) => { tk.done = ev.target.checked; await saveItems(); };
+          ul.appendChild(li);
         });
-        grid.appendChild(card);
+
+        card.querySelector("[data-today]").onclick = async () => { days[DAYS - 1] = !days[DAYS - 1]; it.days = days; await saveItems(); };
+        card.querySelector("[data-d]").onclick = async () => {
+          items = items.filter((x) => x.id !== it.id);
+          if (activeDetailId === it.id) el("detailModal").classList.remove("open");
+          await saveItems();
+        };
+        card.querySelector("[data-s]").onclick = async () => {
+          if (!currentUser) return;
+          el("shareModalTitle").textContent = it.title;
+          el("shareLinkBox").value = await createShareLink({
+            scope: it.type || "habit", title: it.title, items: [{ ...it, days, tasks }]
+          });
+          el("shareModal").classList.add("open");
+        };
+        container.appendChild(card);
       });
     }
 
-    async function registerMemberInRoom(user) {
-      if (!user || !shareId || !shareData) return;
-      const uSnap = await getDoc(doc(db, "users", user.uid));
-      const uData = uSnap.exists() ? uSnap.data() : {};
-      const name = uData.username || user.displayName?.split(" ")[0] || user.uid.slice(0, 6);
-      const members = getParticipants();
-      const hasMember = members.some((m) => m.uid === user.uid);
-      const hasDays = Boolean(shareData.memberDays && Array.isArray(shareData.memberDays[user.uid]));
-      if (!hasMember) members.push({ uid: user.uid, name });
-      const patch = { updatedAt: Date.now() };
-      if (!hasMember) patch.members = members;
-      if (!hasDays) patch[`memberDays.${user.uid}`] = Array(DAYS).fill(false);
-      if (!hasMember || !hasDays) await updateDoc(doc(db, "shares", shareId), patch).catch(() => {});
+    function openDetailModal(id) {
+      const it = items.find((x) => x.id === id);
+      if (!it) return;
+      activeDetailId = id;
+      const days = Array.isArray(it.days) ? it.days : Array(DAYS).fill(false);
+      const pct = calcPct(days);
+      el("detailTitle").textContent = it.title;
+      el("detailMeta").textContent = `${it.group || t("typeHabit")} • ${t("streak")}: ${calcStreak(days)} • ${t("best")}: ${calcBestStreak(days)} • ${t("commitment")}: ${pct}%`;
+      el("detailPct").textContent = `${pct}%`;
+      el("detailFreezeBtn").textContent = it.frozen ? t("unfreeze") : t("freeze");
+      el("detailArchiveBtn").textContent = it.archived ? t("unarchive") : t("archive");
+      el("detailNoteInput").value = it.note || "";
+      drawBars(el("detailChart"), "detailGrad", Array.from({ length: 14 }, (_, i) => (days[DAYS - 14 + i] ? 1 : 0)));
+
+      const cal = el("detailCalendar");
+      cal.innerHTML = "";
+      days.forEach((v, i) => {
+        const btn = document.createElement("button");
+        btn.className = `cal-day ${v ? "done" : ""} ${i === DAYS - 1 ? "today" : ""}`;
+        btn.textContent = fmtShort(dateForOffset(i));
+        btn.onclick = async () => { days[i] = !days[i]; it.days = days; await saveItems(); openDetailModal(id); };
+        cal.appendChild(btn);
+      });
+
+      const isRoutine = it.type === "routine";
+      el("detailRoutineSection").style.display = isRoutine ? "" : "none";
+      if (isRoutine) {
+        it.tasks = Array.isArray(it.tasks) ? it.tasks : [];
+        const ul = el("detailTasksList");
+        ul.innerHTML = "";
+        it.tasks.forEach((tk) => {
+          const li = document.createElement("li");
+          li.className = "task-row";
+          li.innerHTML = `<label><input type="checkbox" ${tk.done ? "checked" : ""} /><span class="${tk.done ? "done-txt" : ""}">${tk.title}</span></label><button class="danger" style="padding:3px 8px;">✕</button>`;
+          li.querySelector("input").onchange = async (ev) => { tk.done = ev.target.checked; await saveItems(); openDetailModal(id); };
+          li.querySelector("button").onclick = async () => { it.tasks = it.tasks.filter((x) => x.id !== tk.id); await saveItems(); openDetailModal(id); };
+          ul.appendChild(li);
+        });
+      }
+      el("detailModal").classList.add("open");
     }
 
-    el("langSelect").onchange = () => { lang = el("langSelect").value; localStorage.setItem("yabit_lang", lang); applyLang(); renderComparisonAndMembers(); };
-    el("backBtn").onclick = () => location.replace(`${baseUrl()}index.html`);
+    async function saveItems() {
+      renderChart();
+      renderMyGrid();
+      if (!currentUser) return;
+      el("syncStatus").textContent = t("saving");
+      try {
+        await setDoc(doc(db, "users", currentUser.uid), { items, coopRooms, updatedAt: Date.now() }, { merge: true });
+        el("syncStatus").textContent = t("synced");
+      } catch (e) { showErr(e.message); }
+    }
 
-    el("joinBtn").onclick = async () => {
-      if (!currentUser || !shareId || !shareData) { el("statusBox").textContent = t("needLogin"); return; }
-      await registerMemberInRoom(currentUser);
-      el("statusBox").textContent = t("joined");
+    function renderCoopRoomsPills() {
+      const row = el("coopRoomsRow");
+      row.innerHTML = "";
+      coopRooms.forEach((room) => {
+        const b = document.createElement("button");
+        b.className = `pill ${room.id === activeCoopId ? "active" : ""}`;
+        b.textContent = room.title || room.id.slice(0, 6);
+        b.onclick = () => watchCoop(room.id);
+        row.appendChild(b);
+      });
+    }
+
+    function watchCoop(coopId) {
+      activeCoopId = coopId;
+      renderCoopRoomsPills();
+      unsubCoop?.();
+      unsubCoop = onSnapshot(doc(db, "shares", coopId), (snap) => {
+        const grid = el("coopGrid");
+        grid.innerHTML = "";
+        if (!snap.exists()) return;
+        const data = snap.data();
+        const members = Array.isArray(data.members) ? [...data.members] : [];
+        if (data.ownerUid && !members.some((m) => m.uid === data.ownerUid)) {
+          members.unshift({ uid: data.ownerUid, name: data.ownerName || "Owner" });
+        }
+        const memberDays = data.memberDays || {};
+        const fallbackDays = data.items?.[0]?.days || Array(DAYS).fill(false);
+
+        const summaryCard = document.createElement("div");
+        summaryCard.className = "card";
+        const rowsHtml = members.map((m) => {
+          const d = Array.isArray(memberDays[m.uid]) ? memberDays[m.uid] : (m.uid === data.ownerUid ? fallbackDays : Array(DAYS).fill(false));
+          const pct = calcPct(d);
+          const tag = currentUser && m.uid === currentUser.uid ? " (You)" : "";
+          return `
+            <div style="margin-top:8px;">
+              <div class="head"><strong>@${m.name || m.uid.slice(0, 6)}${tag}</strong><span class="muted">${pct}% • ${calcStreak(d)} ${t("streak")}</span></div>
+              <div class="prog-wrap"><div class="prog-bar" style="width:${pct}%;"></div></div>
+            </div>
+          `;
+        }).join("");
+        const shareUrl = `${baseUrl()}share.html?id=${coopId}`;
+        summaryCard.innerHTML = `
+          <div class="head"><strong>${data.title || "Shared"}</strong><span class="muted">${members.length}</span></div>
+          ${rowsHtml}
+          <div class="actions" style="margin-top:12px;">
+            <a class="pill active" href="${shareUrl}">${t("openCompare")}</a>
+            <button data-copy-room>${t("copy")}</button>
+          </div>
+        `;
+        summaryCard.querySelector("[data-copy-room]").onclick = async () => {
+          await navigator.clipboard?.writeText(shareUrl);
+          el("syncStatus").textContent = t("copied");
+        };
+        grid.appendChild(summaryCard);
+      });
+    }
+
+    el("coopBtn").onclick = async () => {
+      if (!currentUser) return;
+      const title = el("titleInput").value.trim() || "Co-op Routine";
+      const seed = items.filter((x) => !x.archived).slice(0, 3);
+      el("shareModalTitle").textContent = `Co-op: ${title}`;
+      el("shareLinkBox").value = await createShareLink({
+        scope: "coop", title,
+        items: seed.length ? seed : [{ id: crypto.randomUUID(), title, type: "habit", group: "coop", days: Array(DAYS).fill(false), tasks: [] }]
+      }, "coop");
+      el("shareModal").classList.add("open");
     };
 
-    el("importBtn").onclick = async () => {
-      if (!shareData) return;
-      if (!currentUser) { el("statusBox").textContent = t("needLogin"); setTimeout(() => location.replace(`${baseUrl()}login.html`), 900); return; }
-      const ref = doc(db, "users", currentUser.uid);
-      const snap = await getDoc(ref);
-      const existing = snap.exists() && Array.isArray(snap.data().items) ? snap.data().items : [];
-      const cloned = (shareData.items || []).map((it) => ({
-        ...it, id: crypto.randomUUID(), archived: false, frozen: false, days: Array(DAYS).fill(false),
-        entries: Array.isArray(it.entries) ? it.entries.map((en) => ({ ...en, id: crypto.randomUUID() })) : []
-      }));
-      await setDoc(ref, { items: [...existing, ...cloned], updatedAt: Date.now() }, { merge: true });
-      el("statusBox").textContent = t("imported");
+    el("detailFreezeBtn").onclick = async () => { const it = items.find((x) => x.id === activeDetailId); if (!it) return; it.frozen = !it.frozen; await saveItems(); openDetailModal(it.id); };
+    el("detailArchiveBtn").onclick = async () => { const it = items.find((x) => x.id === activeDetailId); if (!it) return; it.archived = !it.archived; await saveItems(); el("detailModal").classList.remove("open"); };
+    el("saveNoteBtn").onclick = async () => { const it = items.find((x) => x.id === activeDetailId); if (!it) return; it.note = el("detailNoteInput").value; await saveItems(); };
+    el("detailSetTodayBtn").onclick = async () => { const it = items.find((x) => x.id === activeDetailId); if (!it) return; it.days = Array.isArray(it.days) ? it.days : Array(DAYS).fill(false); it.days[DAYS - 1] = !it.days[DAYS - 1]; await saveItems(); openDetailModal(it.id); };
+    el("addTaskBtn").onclick = async () => {
+      const title = el("newSubTaskInput").value.trim(); const it = items.find((x) => x.id === activeDetailId);
+      if (!title || !it) return;
+      it.tasks = Array.isArray(it.tasks) ? it.tasks : [];
+      it.tasks.push({ id: crypto.randomUUID(), title, done: false });
+      el("newSubTaskInput").value = "";
+      await saveItems(); openDetailModal(it.id);
+    };
+    el("setTodayAllBtn").onclick = async () => { items.forEach((it) => { if (!it.archived && !it.frozen) { it.days = Array.isArray(it.days) ? it.days : Array(DAYS).fill(false); it.days[DAYS - 1] = true; } }); await saveItems(); };
+    el("toggleArchiveBtn").onclick = () => { showArchived = !showArchived; applyLang(); };
+    el("searchInput").oninput = renderMyGrid;
+    el("filterTypeSelect").onchange = renderMyGrid;
+    el("copyUidBtn").onclick = async () => { if (!currentUser) return; await navigator.clipboard?.writeText(currentUser.uid); el("syncStatus").textContent = t("copied"); };
+    el("exportJsonBtn").onclick = () => {
+      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), items, coopRooms }, null, 2)], { type: "application/json" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "yabit-backup.json"; a.click();
+    };
+    document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); el("searchInput").focus(); } });
+
+    el("closeDetailBtn").onclick = () => { activeDetailId = null; el("detailModal").classList.remove("open"); };
+    el("closeShareBtn").onclick = () => el("shareModal").classList.remove("open");
+    el("copyShareBtn").onclick = async () => { await navigator.clipboard?.writeText(el("shareLinkBox").value); el("syncStatus").textContent = t("copied"); };
+    el("langSelect").onchange = () => { lang = el("langSelect").value; localStorage.setItem("yabit_lang", lang); applyLang(); };
+    el("logoutBtn").onclick = async () => { clearCookie("yabit_uid"); await signOut(auth); goLogin(); };
+
+    el("saveUsernameBtn").onclick = async () => {
+      const username = el("usernameInput").value.trim().toLowerCase().replace(/[^a-z0-9_.-]/g, "");
+      if (!username || !currentUser) return;
+      await setDoc(doc(db, "users", currentUser.uid), { username, email: currentUser.email || "", displayName: currentUser.displayName || username }, { merge: true });
+      profile = { ...(profile || {}), username };
+      el("usernameModal").classList.remove("open");
+      el("userLabel").textContent = `@${username}`;
+    };
+
+    el("addBtn").onclick = async () => {
+      const title = el("titleInput").value.trim();
+      if (!title || !currentUser) return;
+      items.push({
+        id: crypto.randomUUID(), title, type: el("typeSelect").value,
+        group: el("groupInput").value.trim(), weeklyTarget: Math.min(7, Math.max(1, Number(el("targetInput").value) || 5)),
+        days: Array(DAYS).fill(false), tasks: [], note: "", frozen: false, archived: false
+      });
+      el("titleInput").value = "";
+      await saveItems();
+    };
+
+    el("shareGroupBtn").onclick = async () => {
+      if (!currentUser) return;
+      const g = el("groupInput").value.trim();
+      const list = items.filter((x) => !x.archived && (!g || x.group === g));
+      el("shareModalTitle").textContent = g || "Group";
+      el("shareLinkBox").value = await createShareLink({ scope: "group", title: g || "Group", items: list });
+      el("shareModal").classList.add("open");
+    };
+
+    el("shareRoutineBtn").onclick = async () => {
+      if (!currentUser) return;
+      const list = items.filter((x) => !x.archived && x.type === "routine");
+      el("shareModalTitle").textContent = "Routine";
+      el("shareLinkBox").value = await createShareLink({ scope: "routine", title: "Routine", items: list.length ? list : items.filter((x) => !x.archived) });
+      el("shareModal").classList.add("open");
     };
 
     onAuthStateChanged(auth, async (user) => {
       currentUser = user;
-      if (user) {
-        setCookie("yabit_uid", user.uid, 30);
-        if (shareData) await registerMemberInRoom(user);
-      }
-      renderComparisonAndMembers();
+      unsubMine?.();
+      if (!user) { goLogin(); return; }
+      setCookie("yabit_uid", user.uid, 30);
+
+      try {
+        const ref = doc(db, "users", user.uid);
+        const snap = await getDoc(ref);
+        profile = snap.exists() ? snap.data() : null;
+        if (!profile?.username) {
+          el("usernameInput").value = (user.displayName || "").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 16);
+          el("usernameModal").classList.add("open");
+        } else {
+          el("userLabel").textContent = `@${profile.username}`;
+        }
+
+        unsubMine = onSnapshot(ref, (s) => {
+          const data = s.exists() ? s.data() : {};
+          items = Array.isArray(data.items) ? data.items : [];
+          coopRooms = Array.isArray(data.coopRooms) ? data.coopRooms : [];
+          renderChart();
+          renderMyGrid();
+          renderCoopRoomsPills();
+          if (!activeCoopId && coopRooms[0]) watchCoop(coopRooms[0].id);
+          if (activeDetailId) openDetailModal(activeDetailId);
+          el("syncStatus").textContent = t("synced");
+        }, (e) => showErr(e.message));
+      } catch (e) { showErr(e.message); }
     });
 
     applyLang();
-    if (!shareId) {
-      el("shareTitle").textContent = t("notFound");
-    } else {
-      onSnapshot(doc(db, "shares", shareId), async (snap) => {
-        if (!snap.exists()) { el("shareTitle").textContent = t("notFound"); return; }
-        shareData = snap.data();
-        el("shareTitle").textContent = shareData.title || "Shared";
-        applyLang();
-        if (currentUser) await registerMemberInRoom(currentUser);
-        renderComparisonAndMembers();
-        renderItems(shareData.items || []);
-        el("importBtn").disabled = false;
-      }, (err) => { el("statusBox").textContent = err.message; });
-    }
   </script>
 </body>
 </html>
